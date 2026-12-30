@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/atkinson-hyperlegible-mono";
+
+/* The look of a signal box: a pale panel, a drawn track, and colour only where a signal has something to say. */
+@theme {
+  --color-*: initial;
+  --color-panel: #e8edf0;
+  --color-sheet: #ffffff;
+  --color-ink: #14232e;
+  --color-quiet: #4a606d;
+  --color-rule: #b9c6cd;
+  --color-clear: #0b6e44;
+  --color-caution: #8f5400;
+  --color-stop: #a8201a;
+  --color-route: #1b568f;
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+}
+
+@layer base {
+  body { @apply bg-panel text-ink font-sans; font-size: 1.0625rem; line-height: 1.5; }
+  h1 { @apply text-3xl font-bold tracking-tight; }
+  h2 { @apply text-xl font-bold; }
+  a { @apply text-route underline underline-offset-2; }
+  :focus-visible { outline: 3px solid var(--color-route); outline-offset: 2px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@layer components {
+  .sheet { @apply bg-sheet border border-rule p-5; }
+  .do { @apply bg-ink text-sheet font-bold px-4 py-2 disabled:bg-rule disabled:text-ink; }
+  .may { @apply bg-sheet text-ink font-bold border-2 border-ink px-4 py-1.5; }
+  .stop { @apply bg-stop text-sheet font-bold px-4 py-2 disabled:bg-rule disabled:text-ink; }
+  .field { @apply w-full bg-sheet border-2 border-quiet px-3 py-2; }
+  .rows { @apply w-full text-left border-collapse; }
+  .rows th { @apply text-quiet font-normal py-2 pr-4 border-b-2 border-ink; }
+  .rows td { @apply py-2.5 pr-4 border-b border-rule align-top; }
+}

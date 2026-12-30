@@ -9,3 +9,4 @@ secrets/
 .ruff_cache/
 reports/
 node_modules/
+dashboard/dist/
