@@ -4,5 +4,6 @@
   pass  only the publish job can write
   pass  pull_request_target is not used
   pass  no expression inside shell code
+  pass  required checks are exactly the jobs that run on a pull request
   pass  every repository has the same licence
-RESULT passed=7 failed=0
+RESULT passed=8 failed=0

@@ -53,13 +53,16 @@ Phases 4 and 5 depend only on Phase 3. The default is numeric order, but they ca
 | Task | Detail |
 |---|---|
 | 2.1 | Choose and pin a Trivy image digest after checking the advisory and the image signature |
-| 2.2 | Add scans for vulnerabilities, secrets and configuration. Replace the temporary report-only job. Handle findings of unknown severity explicitly. If any finding is critical, decide between waiting for an updated image and changing the base; do not weaken the policy |
+| 2.2 | Add scans for vulnerabilities, secrets and configuration. Replace the temporary report-only job. Findings of unknown severity need approval, as high ones do. If any finding is critical, decide between waiting for an updated image and changing the base; do not weaken the policy |
 | 2.3 | Generate a CycloneDX SBOM |
 | 2.4 | Attest provenance, SBOM, test results and scan results against the digest |
 | 2.5 | Write a verification script that applies every check in section 6.1 of the security document. Test it live against forged cases, including a call from an unregistered repository |
 | 2.5a | Pass report hashes as job outputs and prove that a caller's job cannot replace a report before signing |
 | 2.6 | Keep a deliberately vulnerable image on a test branch for AC-2 and AC-3 |
 | 2.7 | Measure report sizes and update the retention estimate |
+| 2.8 | Identify the 42 findings of unknown severity from the first run (report expires 2027-01-29) |
+| 2.9 | Reduce unfixed Debian findings (53 high, 42 unknown). First evaluate a smaller base image. For what remains, design documented waivers with a reason, an owner and an expiry date. They can cover only findings that need approval, **never a `block` rule such as critical vulnerabilities**, and an expired waiver counts as no waiver |
+| 2.10 | Add a light workflow lint (`actionlint`, `zizmor`) to `opsee-workflows`, then make it a required check there |
 
 **Tests:** verification succeeds for a good image and fails for a wrong signer, unregistered caller, unreviewed workflow commit, wrong branch, wrong source commit, wrong digest, self-hosted runner and missing attestation.
 **Done when:** verification works from a machine with no special access, and all eight failure cases are rejected. **Covers:** FR-3.2, FR-3.5.

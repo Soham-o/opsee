@@ -44,7 +44,7 @@ OP.see is also a portfolio project. It must show the ability to design, automate
 - Canary or blue-green traffic shifting (rolling updates only)
 - Database migration rollback for managed applications; they must use backward-compatible migrations
 - Real production infrastructure. `prod-sim` is a production *simulation* and is always labelled that way
-- Policy waivers and emergency risk exceptions. A `block` rule has no override in v1, for deployments or rollbacks. A future version may consider exceptions
+- Policy waivers and emergency risk exceptions. A `block` rule has no override in v1, for deployments or rollbacks. A future version may consider exceptions. Documented, expiring waivers for unfixed findings that need approval (high and unknown) are separate and are designed in Phase 2
 
 ## 5. Use cases
 

@@ -34,7 +34,7 @@ Last updated: 2026-12-30. Current phase: **1, code complete; waiting for reposit
 - [x] 1.7 Reusable workflow written; its shell steps tested
 - [x] 1.7 First real runs passed; two images published by digest; pull request did not publish
 - [x] 1.8 Workflows linted
-- [ ] 1.8 Branch protection (**needs approval**)
+- [ ] 1.8 Branch protection: approved, waiting for the owner to confirm access on GitHub
 - [ ] **Phase 1 accepted by the project owner**
 
 ## Later phases

@@ -21,7 +21,7 @@ Date: 2026-12-30. Status: **done except branch protection and the owner's accept
 | Two real processes over HTTP, including outages | 14 of 14 | Cloud workspace |
 | Shell steps of the workflow, including attacks | 31 of 31 | Cloud workspace, **stand-in base image** |
 | Workflow lint: `actionlint`, `zizmor` (strictest setting) | No findings | Cloud workspace |
-| Consistency between repositories | 7 of 7 | Cloud workspace |
+| Consistency between repositories | 8 of 8 | Cloud workspace |
 | Idle memory of each container | 35 and 38 MB of a 96 MB limit | Cloud workspace |
 
 Commands and output are in [verification/phase-1](../verification/phase-1/README.md).
@@ -71,9 +71,27 @@ Counted once per advisory and package. The base image and both published images 
 1. **Idempotency across replicas.** `payments` keeps its keys in memory. With two replicas, a retry could reach the other one and pay twice. The memory plan assumed two replicas in `prod-sim`. Task 5.1a now covers this.
 2. **Free memory.** 4.1 GB is too little for the planned Phase 5 mode. See the infrastructure document, section 4.4.
 
-## 6. Before Phase 2
+## 6. Owner's decisions, 2026-12-30
 
-1. **Decide how the policy treats unknown severity.** The policy has no rule for it. Counting unknown as "not critical" would be a silent gap.
-2. **Name the 42 unknown findings.** The temporary report lists only critical and high ones in the log; the full list is in the run artifact `vulnerability-report`, kept until 2027-01-29.
-3. **Protect `main`** in all three repositories (task 1.8).
-4. Replace the temporary report with enforced scanning (task 2.2).
+- **Unknown severity** needs approval, like high. The policy example now has `unknown_vulnerabilities: approval_required`.
+- **Trivy** stays a container pinned by digest (ADR-008).
+- **Added to Phase 2:** naming the 42 unknown findings, a smaller base image or expiring waivers for unfixed findings, and a lint check for `opsee-workflows` (tasks 2.8 to 2.10).
+
+## 7. Protection of `main`
+
+Approved by the owner; **not active yet.** GitHub asks the owner to confirm their identity before it saves the settings. The exact definitions are in [verification/phase-1/rulesets](../verification/phase-1/rulesets).
+
+| Setting | `opsee-workflows` | Both demo repositories |
+|---|---|---|
+| Changes need a pull request, 0 approvals | Yes | Yes |
+| Force pushes and deletion blocked | Yes | Yes |
+| Bypass, including administrators | Nobody | Nobody |
+| Required checks, from GitHub Actions only | None yet (task 2.10) | `release-build / Check request`, `release-build / Lint, types and tests`, `release-build / Build and start image` |
+| Branch must be up to date | No | No |
+
+**All three checks are required** because GitHub counts a skipped check as passed. If the tests fail, the image job is skipped; requiring only the image job would let that change through.
+
+## 8. Before sign-off
+
+1. Activate the protection above.
+2. Owner reviews this report and accepts Phase 1.

@@ -173,6 +173,7 @@ release_policy:
   secrets_found: block
   critical_vulnerabilities: block
   high_vulnerabilities: approval_required
+  unknown_vulnerabilities: approval_required
   config_scan_high: approval_required
   max_scan_age_hours: 24
   rollback_critical_vulnerabilities: block
@@ -182,7 +183,7 @@ release_policy:
   approval_ttl_hours: 24
 ```
 
-This extends the example in the brief. `secrets_found`, `high_vulnerabilities` and `config_scan_high` take `block`, `approval_required` or `allow`. In v1, `critical_vulnerabilities` and `rollback_critical_vulnerabilities` accept only `block`, and `production_approval` accepts only `required`; any other value is rejected when the policy is published. The keys are written out so that the rule is visible in every policy. Unknown keys are also rejected, so a typing mistake cannot silently disable a rule.
+This extends the example in the brief. `secrets_found`, `high_vulnerabilities` and `config_scan_high` take `block`, `approval_required` or `allow`. In v1, `critical_vulnerabilities` and `rollback_critical_vulnerabilities` accept only `block`, and `production_approval` accepts only `required`; any other value is rejected when the policy is published. The keys are written out so that the rule is visible in every policy. `unknown_vulnerabilities` covers findings that nobody has rated yet. It accepts `block` or `approval_required`, never `allow`, because an unrated finding may turn out to be critical (owner's decision, 2026-12-30). Unknown keys are also rejected, so a typing mistake cannot silently disable a rule.
 
 **Demonstration policy.** Self-approval needs all three of these: a policy marked `demonstration: true`, `allow_self_approval: true` inside it, and the server started with `OPSEE_DEMO_MODE=true`. A policy with only the second is rejected.
 
@@ -197,6 +198,7 @@ release_policy:
   secrets_found: block
   critical_vulnerabilities: block
   high_vulnerabilities: approval_required
+  unknown_vulnerabilities: approval_required
   config_scan_high: approval_required
   max_scan_age_hours: 24
   rollback_critical_vulnerabilities: block

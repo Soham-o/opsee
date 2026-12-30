@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Things that must stay equal across the separate repositories, and placeholders still to fill."""
 
+import json
 import pathlib
 import re
 import sys
@@ -29,6 +30,11 @@ check("only the publish job can write", workflow.count(": write") == 1 and workf
 check("pull_request_target is not used", not any("pull_request_target" in f.read_text() for f in R.glob("*/.github/workflows/*.yml")))
 check("no expression inside shell code",
       not re.search(r"\$\{\{", "\n".join(re.findall(r"run: \|\n((?:          .*\n|\n)+)", workflow))))
+jobs = re.findall(r"^  [a-z-]+:\n    name: (.+)$", workflow, re.M)
+ruleset = json.loads((R.parent / "verification/phase-1/rulesets/opsee-demo-services.json").read_text())
+required = next(x for x in ruleset["rules"] if x["type"] == "required_status_checks")["parameters"]["required_status_checks"]
+check("required checks are exactly the jobs that run on a pull request",
+      {x["context"] for x in required} == {f"release-build / {j}" for j in jobs if not j.startswith(("Publish", "Vulnerability"))})
 licences = {f.read_bytes() for f in [R.parent / "LICENSE", *(d / "LICENSE" for d in R.iterdir() if d.is_dir())]}
 check("every repository has the same licence", len(licences) == 1)
 for f in sorted(R.glob("*/.github/workflows/ci.yml")):
