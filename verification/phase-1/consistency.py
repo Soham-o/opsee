@@ -35,6 +35,8 @@ ruleset = json.loads((R.parent / "verification/phase-1/rulesets/opsee-demo-servi
 required = next(x for x in ruleset["rules"] if x["type"] == "required_status_checks")["parameters"]["required_status_checks"]
 check("required checks are exactly the jobs that run on a pull request",
       {x["context"] for x in required} == {f"release-build / {j}" for j in jobs if not j.startswith(("Publish", "Vulnerability"))})
+check("CI has no path filter, so required checks always report",
+      not any(re.search(r"^\s*paths(-ignore)?:", f.read_text(), re.M) for f in R.glob("*/.github/workflows/*.yml")))
 licences = {f.read_bytes() for f in [R.parent / "LICENSE", *(d / "LICENSE" for d in R.iterdir() if d.is_dir())]}
 check("every repository has the same licence", len(licences) == 1)
 for f in sorted(R.glob("*/.github/workflows/ci.yml")):

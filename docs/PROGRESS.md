@@ -34,7 +34,7 @@ Last updated: 2026-12-30. Current phase: **1, code complete; waiting for reposit
 - [x] 1.7 Reusable workflow written; its shell steps tested
 - [x] 1.7 First real runs passed; two images published by digest; pull request did not publish
 - [x] 1.8 Workflows linted
-- [ ] 1.8 Branch protection: approved, waiting for the owner to confirm access on GitHub
+- [x] 1.8 `main` protected in all three repositories
 - [ ] **Phase 1 accepted by the project owner**
 
 ## Later phases
@@ -57,3 +57,4 @@ Last updated: 2026-12-30. Current phase: **1, code complete; waiting for reposit
 | 2026-12-30 | Publication gate run: no secrets; personal details and authorship need a history rewrite ([PUBLICATION_GATE.md](PUBLICATION_GATE.md)) |
 | 2026-12-30 | History rewritten before publication: owner as author, personal details removed. MIT licence added |
 | 2026-12-30 | `opsee-workflows`, `opsee-demo-payments` and `opsee-demo-orders` published. First CI runs passed. Base image: 0 critical, 53 high, 42 unrated ([PHASE_1_REPORT.md](PHASE_1_REPORT.md)) |
+| 2026-12-30 | `main` protected in the three published repositories, read back and compared with the stored definitions. Owner decided: unknown severity needs approval |

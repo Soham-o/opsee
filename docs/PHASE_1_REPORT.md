@@ -1,6 +1,6 @@
 # OP.see: Phase 1 Report
 
-Date: 2026-12-30. Status: **done except branch protection and the owner's acceptance.** The repositories exist and the first CI runs passed.
+Date: 2026-12-30. Status: **complete, waiting for the owner's acceptance.** The repositories exist, the first CI runs passed and `main` is protected.
 
 ## 1. What exists
 
@@ -21,7 +21,7 @@ Date: 2026-12-30. Status: **done except branch protection and the owner's accept
 | Two real processes over HTTP, including outages | 14 of 14 | Cloud workspace |
 | Shell steps of the workflow, including attacks | 31 of 31 | Cloud workspace, **stand-in base image** |
 | Workflow lint: `actionlint`, `zizmor` (strictest setting) | No findings | Cloud workspace |
-| Consistency between repositories | 8 of 8 | Cloud workspace |
+| Consistency between repositories | 9 of 9 | Cloud workspace |
 | Idle memory of each container | 35 and 38 MB of a 96 MB limit | Cloud workspace |
 
 Commands and output are in [verification/phase-1](../verification/phase-1/README.md).
@@ -79,7 +79,7 @@ Counted once per advisory and package. The base image and both published images 
 
 ## 7. Protection of `main`
 
-Approved by the owner; **not active yet.** GitHub asks the owner to confirm their identity before it saves the settings. The exact definitions are in [verification/phase-1/rulesets](../verification/phase-1/rulesets).
+**Active since 2026-12-30** as the ruleset "Protect main" on the default branch of each repository: `opsee-workflows` (30902567), `opsee-demo-payments` (30902747) and `opsee-demo-orders` (30902939). Read back through GitHub's API, all three match the definitions in [verification/phase-1/rulesets](../verification/phase-1/rulesets).
 
 | Setting | `opsee-workflows` | Both demo repositories |
 |---|---|---|
@@ -91,7 +91,12 @@ Approved by the owner; **not active yet.** GitHub asks the owner to confirm thei
 
 **All three checks are required** because GitHub counts a skipped check as passed. If the tests fail, the image job is skipped; requiring only the image job would let that change through.
 
+**GitHub's defaults.** GitHub added an extra approval for Copilot pull requests without a human collaborator. According to its settings page, this applies only when at least one approval is required, so it has no effect here. All three merge methods are allowed.
+
+**Dependabot.** The open pull request in `orders` satisfies the ruleset: GitHub reports it as mergeable with all requirements met.
+
+**No path filters.** The workflow starts for every pull request, including one that changes only documents, so the required checks always report. The exception is a commit message containing `[skip ci]` or a similar marker: GitHub then starts no workflow and the pull request waits until another commit is pushed.
+
 ## 8. Before sign-off
 
-1. Activate the protection above.
-2. Owner reviews this report and accepts Phase 1.
+The owner reviews this report and accepts Phase 1.

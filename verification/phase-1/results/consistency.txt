@@ -5,5 +5,6 @@
   pass  pull_request_target is not used
   pass  no expression inside shell code
   pass  required checks are exactly the jobs that run on a pull request
+  pass  CI has no path filter, so required checks always report
   pass  every repository has the same licence
-RESULT passed=8 failed=0
+RESULT passed=9 failed=0
