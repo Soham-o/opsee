@@ -41,7 +41,7 @@ Both runs were repeated from a fresh clone of the repository.
 | Audit tamper checks | 2 of 2 | 2 of 2 |
 | Queue checks | 3 of 3 | 3 of 3 |
 | Consistency checks | 36 of 36 | 45 of 45 |
-| Secret scan of local Git history (one of the two tools the publication gate asks for) | Not run | 1 finding, reviewed: a false alarm on the policy line `secrets_found: block` |
+| Secret scan of local Git history (one of the two tools the publication gate asks for) | Not run | 1 finding, reviewed: a false alarm on a sentence that explains the `secrets_found` policy key |
 
 These run in a temporary cloud workspace with PostgreSQL 16, not on the laptop. They test the design: the schema, the queue library and the documents. No application code exists yet.
 
