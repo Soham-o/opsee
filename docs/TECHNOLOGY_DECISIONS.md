@@ -122,7 +122,9 @@ Everything else in the brief is kept.
 
 **Decision.** Keep Trivy, because it is the best fit and was repaired. Call it as a container image pinned by digest. Pin every third-party action to a full commit SHA. Workflows start with `permissions: {}`, `pull_request_target` is banned, and scanning jobs hold no write token.
 
-**Trade-off.** Pins need regular updates. Dependabot proposes them and a person reviews them.
+**First use.** Trivy 0.77.0, `linux/amd64` digest `sha256:2549d88efbca87517ad102cbd43e741624b5ecd04cb86fa17798774f5a80844c`, shown identically by Docker Hub and GitHub's registry. Its signature is still to be checked (task 2.1).
+
+**Trade-off.** Pins need regular updates. Dependabot proposes them and a person reviews them. It does not see the Trivy digest inside the shell step, so that one is updated by hand.
 
 ### ADR-009: One k3d cluster, control plane outside it
 

@@ -1,6 +1,6 @@
 # OP.see: Publication Gate
 
-Date: 2026-12-30. Status: **passed, ready for the owner's decision on creating repositories.** Nothing has been created on GitHub or pushed.
+Date: 2026-12-30. Status: **passed. Three repositories were created on 2026-12-30 with the owner's approval.** `opsee` itself is still local.
 
 ## 1. Checklist
 
@@ -70,12 +70,10 @@ Done on 2026-12-30 with the owner's approval, before anything was published. It 
 
 **Confirmed by two sources on 2026-12-30:** the [Docker Hub page](https://hub.docker.com/layers/library/python/3.12-slim), and Docker's own [repo-info records](https://github.com/docker-library/repo-info/blob/master/repos/python/remote/3.12.16-slim-trixie.md), read directly with Git. Both Dockerfiles use exactly this reference.
 
-**Not done:** the image has not been pulled or built on. The first CI run does that.
+**Built on 2026-12-30** by the first CI runs, from exactly this digest.
 
-**Watch in Phase 2.** Docker Hub lists known vulnerabilities for this image. Their severity could not be read reliably. **Owner's decision:** the policy `critical_vulnerabilities: block` stays. The first CI run lists the findings by severity. If any is critical, the choice is between waiting for an updated image and changing the base image.
+**Vulnerabilities:** none rated critical, 53 high without a fix, and 42 without any rating. See [PHASE_1_REPORT.md](PHASE_1_REPORT.md), section 3. The policy `critical_vulnerabilities: block` stays.
 
-## 6. Still open
+## 6. After publication
 
-**Creating repositories** needs the owner's separate approval. Phase 1 needs three: `opsee-workflows`, `opsee-demo-payments` and `opsee-demo-orders`. `opsee` can follow, and `opsee-gitops` is not needed before Phase 5.
-
-After the first runs, review the workflow logs and artifacts for sensitive values.
+Each published repository started with one clean commit, checked by the same gate before the push. The logs of the first runs were checked for credentials and personal details; none were found. Publishing `opsee` needs separate approval and a new run of this gate.

@@ -5,6 +5,4 @@
   pass  pull_request_target is not used
   pass  no expression inside shell code
   pass  every repository has the same licence
-  open  opsee-demo-orders/.github/workflows/ci.yml: the workflow commit is a placeholder until opsee-workflows exists
-  open  opsee-demo-payments/.github/workflows/ci.yml: the workflow commit is a placeholder until opsee-workflows exists
 RESULT passed=7 failed=0

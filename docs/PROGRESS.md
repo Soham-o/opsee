@@ -24,17 +24,17 @@ Last updated: 2026-12-30. Current phase: **1, code complete; waiting for reposit
 - [x] 1.1 Laptop readiness
 - [x] 1.2 Publication gate checks run
 - [x] 1.2 Owner decisions from the gate: history rewritten, MIT licence added
-- [ ] 1.2 Create the public repositories (**needs approval**)
+- [x] 1.2 Three public repositories created with approval
 - [x] 1.3 `payments`
 - [x] 1.4 `orders`, with timeout and clear failure
 - [x] 1.4a Synthetic data generator
 - [x] 1.5 Fault switch
 - [x] 1.6 Dockerfiles; tested with a stand-in base image
-- [ ] 1.6 First build with the real pinned base image (CI)
+- [x] 1.6 First build with the real pinned base image (CI)
 - [x] 1.7 Reusable workflow written; its shell steps tested
-- [ ] 1.7 First real run, and an image published by digest (CI, **needs approval**)
+- [x] 1.7 First real runs passed; two images published by digest; pull request did not publish
 - [x] 1.8 Workflows linted
-- [ ] 1.8 Branch protection (needs repositories)
+- [ ] 1.8 Branch protection (**needs approval**)
 - [ ] **Phase 1 accepted by the project owner**
 
 ## Later phases
@@ -56,3 +56,4 @@ Last updated: 2026-12-30. Current phase: **1, code complete; waiting for reposit
 | 2026-12-30 | Laptop results recorded. Phase 1 code written and tested in a cloud workspace (branch `phase-1-demo-apps`). Nothing pushed or published |
 | 2026-12-30 | Publication gate run: no secrets; personal details and authorship need a history rewrite ([PUBLICATION_GATE.md](PUBLICATION_GATE.md)) |
 | 2026-12-30 | History rewritten before publication: owner as author, personal details removed. MIT licence added |
+| 2026-12-30 | `opsee-workflows`, `opsee-demo-payments` and `opsee-demo-orders` published. First CI runs passed. Base image: 0 critical, 53 high, 42 unrated ([PHASE_1_REPORT.md](PHASE_1_REPORT.md)) |
