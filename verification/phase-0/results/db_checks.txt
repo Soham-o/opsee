@@ -1,0 +1,27 @@
+PostgreSQL 160016 | schema loaded: 28 tables
+  refused   release jumps to released  <- illegal release transition collecting_evidence -> released
+  refused   queue with no approval request  <- required approvals are not in place
+  accepted  move to awaiting_approval
+  refused   queue from awaiting_approval, none requested  <- required approvals are not in place
+  accepted  raise approval request
+  refused   queue while approval is pending  <- required approvals are not in place
+  accepted  mark approved without a decision row
+  refused   queue when no decision is recorded  <- required approvals are not in place
+  refused   decision with a meaningless reason  <- new row for relation "approval_decisions" violates check constraint "approval_decisions_reason_
+  accepted  record decision
+  refused   insert deployment already queued  <- deployments must start as pending_policy
+  refused   insert release already released  <- releases must start as collecting_evidence
+  refused   second active deployment  <- duplicate key value violates unique constraint "one_active_deployment_idx"
+  accepted  queue after approval
+  accepted  start committing
+  refused   syncing without a commit SHA  <- new row for relation "deployments" violates check constraint "deployments_check2"
+  refused   duplicate digest  <- duplicate key value violates unique constraint "artifacts_digest_key"
+  refused   edit an audit event  <- audit_events is append-only
+  refused   truncate the audit trail  <- audit_events is append-only
+  refused   application role edits audit  <- permission denied for table audit_events
+  refused   application role adds a transition  <- permission denied for table release_transitions
+  refused   application role edits evidence  <- permission denied for table evidence
+  accepted  application role appends to audit
+  tamper    intact chain verifies: True; altered row 3 reported as: [(3,)]
+
+RESULT negative=16 positive=7 tamper=2 wrong=0
