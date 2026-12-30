@@ -206,3 +206,76 @@ jobs:
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no digest after push"; exit 1; }
           { echo "image=$image"; echo "digest=$digest"; } >> "$GITHUB_OUTPUT"
           echo "Published \`$image@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # TEMPORARY, first CI check only. It reports and never blocks, and it is not evidence.
+  # Phase 2 replaces it with the enforced policy `critical_vulnerabilities: block`.
+  vulnerability-report:
+    name: Vulnerability report (temporary, does not block)
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read # pull the image that was just published
+    env:
+      # Trivy 0.77.0, linux/amd64. A container pinned by digest, not trivy-action, whose tags
+      # were hijacked in March 2026 (ADR-008).
+      TRIVY: ghcr.io/aquasecurity/trivy@sha256:2549d88efbca87517ad102cbd43e741624b5ecd04cb86fa17798774f5a80844c
+      PUBLISHED: ${{ needs.publish.outputs.image }}@${{ needs.publish.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pull the published image by digest
+        env:
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ github.token }}
+          REGISTRY: ghcr.io
+        run: |
+          trap 'docker logout "$REGISTRY" >/dev/null' EXIT
+          echo "$TOKEN" | docker login "$REGISTRY" --username "$ACTOR" --password-stdin
+          docker pull "$PUBLISHED"
+          mkdir scan
+          docker save "$PUBLISHED" --output scan/published.tar
+      - name: Scan the published image and its base image
+        env:
+          DOCKERFILE: ${{ inputs.dockerfile }}
+        run: |
+          # The scanner gets no token and no Docker socket. A scanner error still fails the job.
+          base="$(sed -n 's/^ARG BASE_IMAGE=//p' "$DOCKERFILE")"
+          [[ "$base" =~ ^[A-Za-z0-9./:_-]+@sha256:[0-9a-f]{64}$ ]] || { echo "::error::bad base image"; exit 1; }
+          trivy() {
+            docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+              --volume "$PWD/scan:/scan" "$TRIVY" image --cache-dir /scan/cache --scanners vuln \
+              --format json --exit-code 0 "$@"
+          }
+          trivy --output /scan/published.json --input /scan/published.tar
+          trivy --output /scan/base.json "$base"
+      - name: Count by severity
+        id: count
+        run: |
+          count() {
+            jq --raw-output --exit-status '
+              if .SchemaVersion != 2 or (.Results | type) != "array" then error("not a Trivy report") else . end
+              | [.Results[].Vulnerabilities[]?] | unique_by([.VulnerabilityID, .PkgName]) as $all
+              | ["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"]
+              | map(. as $s | [$all[] | select(.Severity == $s)]
+                    | "\($s) \(length) (fix available: \(map(select((.FixedVersion // "") != "")) | length))")
+              | join(", ") + ". Distinct advisories: \($all | map(.VulnerabilityID) | unique | length)"' "$1"
+          }
+          for name in base published; do
+            line="$(count "scan/$name.json")"
+            echo "::notice title=Vulnerabilities, $name image::$line"
+            echo "- **$name image:** $line" >> "$GITHUB_STEP_SUMMARY"
+            jq --raw-output '[.Results[].Vulnerabilities[]? | select(.Severity == "CRITICAL" or .Severity == "HIGH")]
+              | unique_by([.VulnerabilityID, .PkgName]) | sort_by(.Severity)[]
+              | "\(.Severity) \(.VulnerabilityID) \(.PkgName) \(.InstalledVersion) status=\(.Status // "?") fix=\(.FixedVersion // "none")"' \
+              "scan/$name.json"
+          done
+          echo "::warning title=Temporary report::This result does not approve the image. Phase 2 blocks critical vulnerabilities."
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vulnerability-report
+          path: scan/*.json
+          retention-days: 30
+          if-no-files-found: error
