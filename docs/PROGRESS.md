@@ -22,7 +22,9 @@ Last updated: 2026-12-30. Current phase: **1, code complete; waiting for reposit
 ## Phase 1: Demo applications and CI
 
 - [x] 1.1 Laptop readiness
-- [ ] 1.2 Publication gate, then five public repositories (**needs approval**)
+- [x] 1.2 Publication gate checks run
+- [ ] 1.2 Owner decisions from the gate, including the history rewrite
+- [ ] 1.2 Create the public repositories (**needs approval**)
 - [x] 1.3 `payments`
 - [x] 1.4 `orders`, with timeout and clear failure
 - [x] 1.4a Synthetic data generator
@@ -52,3 +54,4 @@ Last updated: 2026-12-30. Current phase: **1, code complete; waiting for reposit
 | 2026-12-30 | Phase 0 documents written and checked (tag `phase-0-initial`) |
 | 2026-12-30 | Owner decisions and corrections applied (branch `phase-0-owner-review`). Local Git repository only; nothing pushed, created or published |
 | 2026-12-30 | Laptop results recorded. Phase 1 code written and tested in a cloud workspace (branch `phase-1-demo-apps`). Nothing pushed or published |
+| 2026-12-30 | Publication gate run: no secrets; personal details and authorship need a history rewrite ([PUBLICATION_GATE.md](PUBLICATION_GATE.md)) |
