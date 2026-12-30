@@ -1,6 +1,6 @@
 # OP.see: Phase 1 Report
 
-Date: 2026-12-30. Status: **complete, waiting for the owner's acceptance.** The repositories exist, the first CI runs passed and `main` is protected.
+Date: 2026-12-30. Status: **accepted by the owner on 2026-12-30.** The repositories exist, the first CI runs passed and `main` is protected.
 
 ## 1. What exists
 
@@ -97,6 +97,6 @@ Counted once per advisory and package. The base image and both published images 
 
 **No path filters.** The workflow starts for every pull request, including one that changes only documents, so the required checks always report. The exception is a commit message containing `[skip ci]` or a similar marker: GitHub then starts no workflow and the pull request waits until another commit is pushed.
 
-## 8. Before sign-off
+## 8. Sign-off
 
-The owner reviews this report and accepts Phase 1.
+The project owner accepted Phase 1 on 2026-12-30. Moved to early Phase 2: a throwaway pull request with a failing test, to show live that it blocks the image and the merge.
