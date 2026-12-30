@@ -10,5 +10,11 @@
     "path": "repos/opsee-demo-orders/tests/test_orders.py",
     "contains": "unexpected",
     "reason": "test input on a domain reserved for examples; the test proves it is refused"
+  },
+  {
+    "kind": "email address",
+    "path": "verification/publication/reviewed-findings.json",
+    "contains": "unexpected",
+    "reason": "this file quoting the reviewed test address"
   }
 ]
