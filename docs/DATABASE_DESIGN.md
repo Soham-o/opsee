@@ -1,6 +1,6 @@
 # OP.see: Database Design
 
-Status: Phase 0, for review. Engine: PostgreSQL 16 or later.
+Status: Phase 0, revised after owner review. Engine: PostgreSQL 16 or later.
 Related: [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md), [API_SPECIFICATION.md](API_SPECIFICATION.md), [TECHNOLOGY_DECISIONS.md](TECHNOLOGY_DECISIONS.md)
 
 PostgreSQL is the only durable store in OP.see. It holds release state, evidence, approvals, the audit trail and the job queue. There is no second store to keep consistent (ADR-003).
@@ -17,6 +17,10 @@ The SQL in this document is the reference schema. It is split into blocks for re
 | Duplicate webhooks have no effect | `webhook_deliveries.delivery_id` is the primary key |
 | Duplicate CI runs do not create duplicate releases | Unique `(service_id, artifact_id)` on `releases` |
 | An approval covers exactly what was reviewed | `approval_requests` stores the deployment, policy evaluation and artifact it was raised for; the artifact must match the deployment |
+| Only the right person can decide | A trigger checks the decider's team role, the expiry and the self-approval rule |
+| A rollback target is real and relevant | Composite foreign keys (same service and environment) and a trigger (it succeeded, and it is what gets deployed) |
+| A rollback never runs a version with a known critical vulnerability | Policy engine first; the queue trigger checks the newest scan again |
+| A verdict is used only for the gate it was made for | `policy_evaluations.gate` and environment must match the deployment |
 | History cannot be edited by the application | Triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on audit, evidence and decision tables |
 | Missing data never means "allowed" | `NOT NULL` and explicit `error` or `deny` outcomes |
 
@@ -46,6 +50,9 @@ erDiagram
     approval_requests ||--o{ approval_decisions : decided_by
     deployments ||--o{ health_checks : verified_by
     deployments ||--o{ incidents : raises
+    incidents ||--o{ recovery_decisions : settled_by
+    users ||--o{ recovery_decisions : makes
+    users ||--o{ trusted_workflow_versions : approves
 ```
 
 ## 3. Release and deployment lifecycle
@@ -129,6 +136,8 @@ stateDiagram-v2
 
 A rollback is **a new deployment row** with `kind = 'rollback'`, not a state of the failed one. The failed attempt stays recorded as failed, and the rollback has its own verification result and duration.
 
+A rollback refused by policy ends as `rejected`. The release that failed stays `halted`, and a `rollback_blocked` incident waits for a person (section 4.8).
+
 ## 4. Schema
 
 ### 4.1 Types and shared functions
@@ -147,7 +156,7 @@ CREATE TYPE evidence_status   AS ENUM ('verified','invalid');
 CREATE TYPE policy_outcome    AS ENUM ('allow','require_approval','deny');
 CREATE TYPE approval_kind     AS ENUM ('production_promotion','high_vulnerability_risk');
 CREATE TYPE approval_status   AS ENUM ('pending','approved','rejected','expired','invalidated');
-CREATE TYPE member_role       AS ENUM ('viewer','developer','release_manager','security_approver');
+CREATE TYPE team_role         AS ENUM ('viewer','developer','release_manager','security_approver');
 
 CREATE FUNCTION reject_change() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -169,15 +178,16 @@ CREATE TABLE users (
   id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   github_user_id bigint NOT NULL UNIQUE,   -- numeric ID: logins can be renamed and reused
   github_login   text NOT NULL,
-  is_admin       boolean NOT NULL DEFAULT false,
+  is_platform_admin boolean NOT NULL DEFAULT false, -- platform-level; grants no team role
   is_active      boolean NOT NULL DEFAULT true,
   created_at     timestamptz NOT NULL DEFAULT now()
 );
 
+-- viewer, developer, release_manager and security_approver exist only within a team.
 CREATE TABLE team_memberships (
   team_id uuid NOT NULL REFERENCES teams(id),
   user_id uuid NOT NULL REFERENCES users(id),
-  role    member_role NOT NULL,
+  role    team_role NOT NULL,
   PRIMARY KEY (team_id, user_id, role)
 );
 
@@ -190,9 +200,21 @@ CREATE TABLE services (
   image_repository    text NOT NULL,        -- ghcr.io/<owner>/<name>, never a tag
   runtime             text NOT NULL,
   release_branch      text NOT NULL DEFAULT 'main',
-  trusted_workflow    text NOT NULL,        -- the only signer accepted for attestations
+  trusted_workflow    text NOT NULL,        -- path of the only signer accepted, without a ref
   is_active           boolean NOT NULL DEFAULT true,
   created_at          timestamptz NOT NULL DEFAULT now()
+);
+
+-- Reviewed revisions of the trusted workflow. Attestations signed by any other commit are invalid.
+CREATE TABLE trusted_workflow_versions (
+  workflow_path text NOT NULL,
+  commit_sha    text NOT NULL CHECK (commit_sha ~ '^[0-9a-f]{40}$'),
+  approved_by   uuid NOT NULL REFERENCES users(id),
+  approved_at   timestamptz NOT NULL DEFAULT now(),
+  revoked_at    timestamptz,
+  revoke_reason text,
+  PRIMARY KEY (workflow_path, commit_sha),
+  CHECK ((revoked_at IS NULL) = (revoke_reason IS NULL))
 );
 
 CREATE TABLE service_dependencies (
@@ -353,13 +375,15 @@ Evidence belongs to the **artifact**, not the release, because it describes the 
 CREATE TABLE policy_evaluations (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   release_id        uuid NOT NULL REFERENCES releases(id),
-  environment_id    uuid REFERENCES environments(id),  -- NULL = initial eligibility gate
+  gate              text NOT NULL CHECK (gate IN ('eligibility','deploy','rollback')),
+  environment_id    uuid REFERENCES environments(id),  -- NULL only for the eligibility gate
   policy_version_id uuid NOT NULL REFERENCES policy_versions(id),
   engine_version    text NOT NULL,
   outcome           policy_outcome NOT NULL,
   rule_results      jsonb NOT NULL,         -- one entry per rule: id, result, reason, evidence_id
   input_snapshot    jsonb NOT NULL,         -- exact facts used, so a verdict can be replayed
   evaluated_at      timestamptz NOT NULL DEFAULT now(),
+  CHECK ((gate = 'eligibility') = (environment_id IS NULL)),
   UNIQUE (id, release_id)
 );
 CREATE INDEX policy_eval_release_idx ON policy_evaluations (release_id, evaluated_at DESC);
@@ -375,8 +399,8 @@ CREATE TABLE deployments (
   kind                 deployment_kind NOT NULL DEFAULT 'promote',
   status               deployment_status NOT NULL DEFAULT 'pending_policy',
   policy_evaluation_id uuid,
-  rollback_of_id       uuid REFERENCES deployments(id),
-  rollback_target_id   uuid REFERENCES deployments(id), -- known-good, fixed before approval
+  rollback_of_id       uuid,                            -- the deployment being undone
+  rollback_target_id   uuid,                            -- known-good, fixed before approval
   requested_by         uuid REFERENCES users(id),       -- NULL = requested by OP.see itself
   gitops_commit        text CHECK (gitops_commit ~ '^[0-9a-f]{40}$'),
   failure_reason       text,
@@ -385,11 +409,16 @@ CREATE TABLE deployments (
   started_at           timestamptz,
   finished_at          timestamptz,
   UNIQUE (id, artifact_id),
+  UNIQUE (id, service_id, environment_id),
+  FOREIGN KEY (rollback_of_id, service_id, environment_id)     REFERENCES deployments(id, service_id, environment_id),
+  FOREIGN KEY (rollback_target_id, service_id, environment_id) REFERENCES deployments(id, service_id, environment_id),
   FOREIGN KEY (release_id, artifact_id)            REFERENCES releases(id, artifact_id),
   FOREIGN KEY (artifact_id, service_id)            REFERENCES artifacts(id, service_id),
   FOREIGN KEY (service_id, environment_id)         REFERENCES service_environments(service_id, environment_id),
   FOREIGN KEY (policy_evaluation_id, release_id)   REFERENCES policy_evaluations(id, release_id),
   CHECK ((kind = 'rollback') = (rollback_of_id IS NOT NULL)),
+  CHECK (kind = 'promote' OR rollback_target_id IS NOT NULL),
+  CHECK (rollback_target_id <> id AND rollback_target_id <> rollback_of_id),
   CHECK (status NOT IN ('awaiting_approval','queued','committing','syncing','verifying','succeeded')
          OR policy_evaluation_id IS NOT NULL),
   CHECK (status NOT IN ('syncing','verifying','succeeded') OR gitops_commit IS NOT NULL)
@@ -449,9 +478,13 @@ CREATE TRIGGER releases_transition BEFORE UPDATE ON releases
   FOR EACH ROW EXECUTE FUNCTION enforce_release_transition();
 
 CREATE FUNCTION enforce_deployment_transition() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  verdict policy_evaluations;
+  is_prod boolean;
 BEGIN
-  IF (NEW.release_id, NEW.artifact_id, NEW.environment_id, NEW.kind)
-     IS DISTINCT FROM (OLD.release_id, OLD.artifact_id, OLD.environment_id, OLD.kind) THEN
+  IF (NEW.release_id, NEW.artifact_id, NEW.service_id, NEW.environment_id, NEW.kind, NEW.rollback_of_id)
+     IS DISTINCT FROM
+     (OLD.release_id, OLD.artifact_id, OLD.service_id, OLD.environment_id, OLD.kind, OLD.rollback_of_id) THEN
     RAISE EXCEPTION 'deployment identity is immutable' USING ERRCODE = 'check_violation';
   END IF;
   IF NEW.status <> OLD.status THEN
@@ -460,25 +493,41 @@ BEGIN
       RAISE EXCEPTION 'illegal deployment transition % -> %', OLD.status, NEW.status
         USING ERRCODE = 'check_violation';
     END IF;
-    -- Nothing may be queued while an approval it needs is missing.
     IF NEW.status = 'queued' THEN
-      IF EXISTS (SELECT 1 FROM policy_evaluations
-                 WHERE id = NEW.policy_evaluation_id AND outcome = 'deny') THEN
+      SELECT * INTO verdict FROM policy_evaluations WHERE id = NEW.policy_evaluation_id;
+      SELECT is_production INTO is_prod FROM environments WHERE id = NEW.environment_id;
+      -- The verdict must be for this environment and this kind of change.
+      IF verdict.environment_id IS DISTINCT FROM NEW.environment_id
+         OR verdict.gate <> (CASE NEW.kind WHEN 'promote' THEN 'deploy' ELSE 'rollback' END) THEN
+        RAISE EXCEPTION 'policy evaluation is for a different gate or environment' USING ERRCODE = 'check_violation';
+      END IF;
+      IF verdict.outcome = 'deny' THEN
         RAISE EXCEPTION 'policy outcome is deny' USING ERRCODE = 'check_violation';
       END IF;
-      IF EXISTS (SELECT 1 FROM policy_evaluations
-                 WHERE id = NEW.policy_evaluation_id AND outcome = 'require_approval')
-         AND (NOT EXISTS (SELECT 1 FROM approval_requests
-                          WHERE deployment_id = NEW.id
-                            AND policy_evaluation_id = NEW.policy_evaluation_id)
-              OR EXISTS (SELECT 1 FROM approval_requests
-                         WHERE deployment_id = NEW.id
-                           AND policy_evaluation_id = NEW.policy_evaluation_id
-                           AND (status <> 'approved' OR expires_at <= now()
-                                OR NOT EXISTS (SELECT 1 FROM approval_decisions d
-                                               WHERE d.approval_request_id = approval_requests.id
-                                                 AND d.decision = 'approve')))) THEN
+      -- Every approval raised for this verdict must be approved and still valid.
+      IF verdict.outcome = 'require_approval' AND NOT EXISTS (
+           SELECT 1 FROM approval_requests
+           WHERE deployment_id = NEW.id AND policy_evaluation_id = verdict.id)
+         OR EXISTS (
+           SELECT 1 FROM approval_requests
+           WHERE deployment_id = NEW.id AND policy_evaluation_id = verdict.id
+             AND (status <> 'approved' OR expires_at <= now())) THEN
         RAISE EXCEPTION 'required approvals are not in place' USING ERRCODE = 'check_violation';
+      END IF;
+      -- Promotion to production always needs a production approval, whatever the policy says.
+      IF is_prod AND NEW.kind = 'promote' AND NOT EXISTS (
+           SELECT 1 FROM approval_requests
+           WHERE deployment_id = NEW.id AND policy_evaluation_id = verdict.id
+             AND kind = 'production_promotion' AND status = 'approved') THEN
+        RAISE EXCEPTION 'production approval is not in place' USING ERRCODE = 'check_violation';
+      END IF;
+      -- A rollback never runs a version whose newest scan is missing or shows a critical vulnerability.
+      IF NEW.kind = 'rollback' AND coalesce((
+           SELECT status = 'verified' AND (summary->>'critical')::int = 0
+           FROM evidence
+           WHERE artifact_id = NEW.artifact_id AND kind = 'vulnerability_scan'
+           ORDER BY collected_at DESC LIMIT 1), false) IS NOT TRUE THEN
+        RAISE EXCEPTION 'rollback target has no clean vulnerability scan' USING ERRCODE = 'check_violation';
       END IF;
     END IF;
   END IF;
@@ -487,6 +536,42 @@ BEGIN
 END $$;
 CREATE TRIGGER deployments_transition BEFORE UPDATE ON deployments
   FOR EACH ROW EXECUTE FUNCTION enforce_deployment_transition();
+
+-- What a rollback points at. The composite foreign keys already guarantee the same service and environment.
+CREATE FUNCTION enforce_rollback_links() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  target deployments;
+  undone deployments;
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.rollback_target_id IS DISTINCT FROM OLD.rollback_target_id
+     AND OLD.status <> 'pending_policy' THEN
+    RAISE EXCEPTION 'rollback target is fixed once policy has run' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.rollback_target_id IS NOT NULL THEN
+    SELECT * INTO target FROM deployments WHERE id = NEW.rollback_target_id;
+    IF target.status IS DISTINCT FROM 'succeeded' THEN
+      RAISE EXCEPTION 'rollback target never succeeded' USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW.kind = 'promote' AND target.artifact_id = NEW.artifact_id THEN
+      RAISE EXCEPTION 'rollback target is the same artifact' USING ERRCODE = 'check_violation';
+    END IF;
+  END IF;
+  IF NEW.kind = 'rollback' THEN
+    IF (target.release_id, target.artifact_id) IS DISTINCT FROM (NEW.release_id, NEW.artifact_id) THEN
+      RAISE EXCEPTION 'a rollback must deploy exactly its target' USING ERRCODE = 'check_violation';
+    END IF;
+    SELECT * INTO undone FROM deployments WHERE id = NEW.rollback_of_id;
+    IF undone.status IS NULL OR undone.status NOT IN ('failed','succeeded') OR undone.artifact_id = NEW.artifact_id THEN
+      RAISE EXCEPTION 'nothing to roll back' USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW.requested_by IS NULL AND undone.rollback_target_id IS DISTINCT FROM NEW.rollback_target_id THEN
+      RAISE EXCEPTION 'automatic rollback may only use the target shown at approval' USING ERRCODE = 'check_violation';
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER deployments_rollback_links BEFORE INSERT OR UPDATE ON deployments
+  FOR EACH ROW EXECUTE FUNCTION enforce_rollback_links();
 
 -- Rows must start at the beginning, or an INSERT could skip every check above.
 CREATE FUNCTION enforce_initial_status() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -502,7 +587,9 @@ CREATE TRIGGER deployments_initial BEFORE INSERT ON deployments
   FOR EACH ROW EXECUTE FUNCTION enforce_initial_status('pending_policy');
 ```
 
-The trigger is a safety net. The service layer performs the same checks first so it can return a useful error. If a future bug or a manual script tries to queue an unapproved deployment, the database refuses.
+`succeeded` is a final state, so checking it once when the link is made is enough: a target cannot stop having succeeded.
+
+These triggers are a safety net. The service layer performs the same checks first so it can return a useful error. If a future bug or a manual script tries to queue an unapproved deployment, the database refuses.
 
 ### 4.7 Approvals
 
@@ -513,13 +600,15 @@ CREATE TABLE approval_requests (
   artifact_id          uuid NOT NULL,       -- must match the deployment
   policy_evaluation_id uuid NOT NULL REFERENCES policy_evaluations(id),
   kind                 approval_kind NOT NULL,
-  required_role        member_role NOT NULL,
+  required_role        team_role NOT NULL,
   status               approval_status NOT NULL DEFAULT 'pending',
   requested_at         timestamptz NOT NULL DEFAULT now(),
   expires_at           timestamptz NOT NULL,
   resolved_at          timestamptz,
   UNIQUE (deployment_id, kind, policy_evaluation_id),
   FOREIGN KEY (deployment_id, artifact_id) REFERENCES deployments(id, artifact_id),
+  CHECK ((kind, required_role) IN (('production_promotion','release_manager'),
+                                   ('high_vulnerability_risk','security_approver'))),
   CHECK (expires_at > requested_at),
   CHECK ((status = 'pending') = (resolved_at IS NULL))
 );
@@ -536,7 +625,76 @@ CREATE TABLE approval_decisions (
 );
 CREATE TRIGGER approval_decisions_immutable BEFORE UPDATE OR DELETE ON approval_decisions
   FOR EACH ROW EXECUTE FUNCTION reject_change();
+CREATE TRIGGER approval_requests_initial BEFORE INSERT ON approval_requests
+  FOR EACH ROW EXECUTE FUNCTION enforce_initial_status('pending');
+
+CREATE FUNCTION has_team_role(p_user uuid, p_service uuid, p_role team_role) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM services s
+    JOIN team_memberships m ON m.team_id = s.team_id
+    JOIN users u ON u.id = m.user_id
+    WHERE s.id = p_service AND u.id = p_user AND m.role = p_role AND u.is_active)
+$$;
+
+CREATE FUNCTION enforce_decision() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE r record;
+BEGIN
+  SELECT a.status, a.expires_at, a.required_role, d.service_id, d.requested_by,
+         rel.author_github_id, p.document
+    INTO r
+    FROM approval_requests a
+    JOIN deployments d         ON d.id = a.deployment_id
+    JOIN releases rel          ON rel.id = d.release_id
+    JOIN policy_evaluations e  ON e.id = a.policy_evaluation_id
+    JOIN policy_versions p     ON p.id = e.policy_version_id
+   WHERE a.id = NEW.approval_request_id;
+  IF r.status <> 'pending' OR r.expires_at <= now() THEN
+    RAISE EXCEPTION 'approval is closed or expired' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NOT has_team_role(NEW.decided_by, r.service_id, r.required_role) THEN
+    RAISE EXCEPTION 'decider lacks team role %', r.required_role USING ERRCODE = 'check_violation';
+  END IF;
+  -- Computed here, never accepted from the caller.
+  NEW.self_approval := NEW.decision = 'approve' AND (
+    NEW.decided_by IS NOT DISTINCT FROM r.requested_by
+    OR r.author_github_id = (SELECT github_user_id FROM users WHERE id = NEW.decided_by));
+  IF NEW.self_approval AND NOT (
+       coalesce((r.document->>'demonstration')::boolean, false)
+       AND coalesce((r.document->'release_policy'->>'allow_self_approval')::boolean, false)) THEN
+    RAISE EXCEPTION 'self-approval is not allowed by this policy' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER approval_decisions_check BEFORE INSERT ON approval_decisions
+  FOR EACH ROW EXECUTE FUNCTION enforce_decision();
+
+CREATE FUNCTION enforce_approval_status() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF (NEW.deployment_id, NEW.artifact_id, NEW.policy_evaluation_id, NEW.kind, NEW.expires_at)
+     IS DISTINCT FROM
+     (OLD.deployment_id, OLD.artifact_id, OLD.policy_evaluation_id, OLD.kind, OLD.expires_at) THEN
+    RAISE EXCEPTION 'approval scope is immutable' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.status <> OLD.status THEN
+    IF NOT (OLD.status = 'pending'
+            OR (OLD.status = 'approved' AND NEW.status IN ('expired','invalidated'))) THEN
+      RAISE EXCEPTION 'approval is already closed' USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW.status IN ('approved','rejected') AND NOT EXISTS (
+         SELECT 1 FROM approval_decisions
+         WHERE approval_request_id = NEW.id
+           AND decision = (CASE NEW.status WHEN 'approved' THEN 'approve' ELSE 'reject' END)) THEN
+      RAISE EXCEPTION 'no matching decision is recorded' USING ERRCODE = 'check_violation';
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER approval_requests_status BEFORE UPDATE ON approval_requests
+  FOR EACH ROW EXECUTE FUNCTION enforce_approval_status();
 ```
+
+**Self-approval.** Someone who wrote the change *or* requested the deployment is approving their own work. The database works this out itself, refuses it under a normal policy, and marks the row when a demonstration policy allows it. A row with `self_approval = true` is never evidence of separation of duties.
 
 ### 4.8 Verification, incidents and notifications
 
@@ -557,15 +715,66 @@ CREATE TABLE incidents (
   environment_id uuid REFERENCES environments(id),
   deployment_id  uuid REFERENCES deployments(id),
   kind           text NOT NULL CHECK (kind IN
-                   ('deployment_failed','verification_failed','rollback_failed','unmanaged_change')),
+                   ('deployment_failed','verification_failed','rollback_failed','rollback_blocked','unmanaged_change')),
+  reason_code    text CHECK (reason_code IN ('critical_vulnerability','scan_unavailable','no_known_good')),
   severity       text NOT NULL CHECK (severity IN ('low','medium','high','critical')),
   summary        text NOT NULL,
   opened_at      timestamptz NOT NULL DEFAULT now(),
   acknowledged_at timestamptz,
   resolved_at    timestamptz,
-  resolution     text
+  resolution     text,
+  CHECK ((kind = 'rollback_blocked') = (reason_code IS NOT NULL)),
+  CHECK (kind <> 'rollback_blocked' OR (severity = 'critical' AND deployment_id IS NOT NULL))
 );
 CREATE INDEX incidents_open_idx ON incidents (opened_at DESC) WHERE resolved_at IS NULL;
+
+-- What an authorised person decided when no safe automatic recovery existed.
+CREATE TABLE recovery_decisions (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  incident_id          uuid NOT NULL REFERENCES incidents(id),
+  decision             text NOT NULL CHECK (decision IN ('fix_forward','older_safe_version','hold')),
+  target_deployment_id uuid REFERENCES deployments(id),
+  decided_by           uuid NOT NULL REFERENCES users(id),
+  reason               text NOT NULL CHECK (length(btrim(reason)) >= 10),
+  decided_at           timestamptz NOT NULL DEFAULT now(),
+  CHECK ((decision = 'older_safe_version') = (target_deployment_id IS NOT NULL))
+);
+CREATE INDEX recovery_incident_idx ON recovery_decisions (incident_id, decided_at);
+CREATE TRIGGER recovery_decisions_immutable BEFORE UPDATE OR DELETE ON recovery_decisions
+  FOR EACH ROW EXECUTE FUNCTION reject_change();
+
+CREATE FUNCTION enforce_recovery_decision() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE i incidents;
+BEGIN
+  SELECT * INTO i FROM incidents WHERE id = NEW.incident_id;
+  IF NOT has_team_role(NEW.decided_by, i.service_id, 'release_manager') THEN
+    RAISE EXCEPTION 'decider lacks team role release_manager' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.target_deployment_id IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM deployments
+       WHERE id = NEW.target_deployment_id AND status = 'succeeded'
+         AND service_id = i.service_id AND environment_id = i.environment_id) THEN
+    RAISE EXCEPTION 'target never succeeded for this service and environment' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER recovery_decisions_check BEFORE INSERT ON recovery_decisions
+  FOR EACH ROW EXECUTE FUNCTION enforce_recovery_decision();
+
+CREATE FUNCTION enforce_incident_close() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF (NEW.kind, NEW.severity, NEW.reason_code) IS DISTINCT FROM (OLD.kind, OLD.severity, OLD.reason_code)
+     AND OLD.kind = 'rollback_blocked' THEN
+    RAISE EXCEPTION 'a blocked-rollback incident cannot be reclassified' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.kind = 'rollback_blocked' AND NEW.resolved_at IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM recovery_decisions WHERE incident_id = NEW.id AND decision <> 'hold') THEN
+    RAISE EXCEPTION 'a human recovery decision is required first' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER incidents_close BEFORE UPDATE ON incidents
+  FOR EACH ROW EXECUTE FUNCTION enforce_incident_close();
 
 CREATE TABLE notifications (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -686,7 +895,7 @@ END $$;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO opsee_app;
 GRANT DELETE ON idempotency_keys, user_sessions TO opsee_app;
 REVOKE UPDATE ON audit_events, evidence, approval_decisions, policy_evaluations,
-                 policy_versions, artifacts FROM opsee_app;
+                 policy_versions, artifacts, recovery_decisions FROM opsee_app;
 REVOKE INSERT, UPDATE ON release_transitions, deployment_transitions FROM opsee_app;
 ```
 
@@ -696,7 +905,11 @@ REVOKE INSERT, UPDATE ON release_transitions, deployment_transitions FROM opsee_
 
 **External calls.** A worker never holds a transaction open while calling GitHub, Argo CD or n8n. It reads, commits, calls, then opens a new transaction to record the result. Each external call is therefore safe to repeat; see the failure table in [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md).
 
-**Known-good lookup.** The rollback target is the newest `succeeded` deployment for that service and environment with a different artifact. It is chosen before approval and stored in `rollback_target_id`, so the approver sees it.
+**Choosing a rollback target.** While a promotion is in `pending_policy`, OP.see looks through earlier `succeeded` deployments of the same service and environment, newest first, and picks the first one that passes the rollback gate. It is stored in `rollback_target_id`, so the approver sees it. If none passes, the field stays empty and the approval page says why.
+
+**Using it.** When verification fails, the stored target is scanned and evaluated again. If it no longer passes, OP.see does **not** quietly pick another version, because nobody approved that. The rollback is `rejected` and a `rollback_blocked` incident opens.
+
+**Recovery decisions.** `fix_forward` means a new release is coming. `older_safe_version` names an earlier success; it is then requested as a normal rollback by that person and must pass the same gate. `hold` keeps the current state while people investigate, and does not allow the incident to close. No decision can deploy a version with a known critical vulnerability.
 
 ## 6. Job queue tables
 
@@ -706,7 +919,7 @@ Procrastinate creates and migrates its own tables (`procrastinate_jobs` and rela
 
 | Data | Kept for | Reason |
 |---|---|---|
-| `audit_events`, `approval_decisions`, `policy_evaluations` | Indefinitely | They are the record |
+| `audit_events`, `approval_decisions`, `policy_evaluations`, `recovery_decisions` | Indefinitely | They are the record |
 | `evidence.summary` | Indefinitely | Needed to replay a verdict |
 | `evidence.report_gzip` | Indefinitely in v1 | The table is immutable; revisit if the database passes 500 MB |
 | `webhook_deliveries.payload` | 30 days, then set to null | Contains commit author details; the row stays for deduplication |

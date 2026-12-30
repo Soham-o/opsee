@@ -1,78 +1,81 @@
-# OP.see: Phase 0 Completion Report
+# OP.see: Phase 0 Final Review Report
 
-Date: 2026-12-30. Status: **complete and awaiting your review.** Phase 1 has not started.
+Date: 2026-12-30. Status: **documentation complete; laptop check outstanding; waiting for the owner's acceptance.** Phase 1 has not started and is not authorised.
 
-## 1. Result
+## 1. Summary
 
-The project is feasible on your laptop, at no cost and without a payment card. The recommended setup runs OP.see locally and uses GitHub for CI, images and signing.
+The architecture is accepted by the owner: PostgreSQL and Procrastinate, evidence verified by OP.see, approvals made in OP.see, and reconciliation alongside webhooks. This revision applies the owner's four decisions and five corrections. One item is still open: the laptop readiness results.
 
-The proposed architecture was sound in outline. Review changed it in four important ways:
+## 2. Owner decisions
 
-| Change | Reason |
-|---|---|
-| PostgreSQL replaces Redis and Celery as the queue | Release state and the next job are saved together, so a crash cannot separate them |
-| OP.see checks evidence itself | A team can edit its own pipeline, so its green check is not proof |
-| Approvals happen in OP.see; n8n only notifies | n8n cannot prove who approved |
-| OP.see polls GitHub as well as receiving webhooks | A sleeping laptop misses webhooks |
-
-## 2. What was tested
-
-| Check | Result |
-|---|---|
-| Reference schema loaded into PostgreSQL 16 | 28 tables, no errors |
-| Operations that must be refused, such as deploying without an approval or editing the audit trail | 16 of 16 refused |
-| Valid operations in the same flow | 7 of 7 accepted |
-| Tampering with an audit row as database owner | Detected at the correct row |
-| Job queue commits and rolls back with release data | Confirmed with Procrastinate 3.12.0 |
-| Cross-document consistency | See section 3 |
-
-These ran in a temporary cloud workspace, not on your laptop.
-
-## 3. Consistency check
-
-A script ran 36 checks and all passed after corrections. It confirmed that:
-
-- both state diagrams match the transition tables in the SQL exactly
-- all 40 functional requirements are assigned to the same phase in the requirements and the plan
-- every acceptance criterion belongs to a phase
-- every ADR, threat, requirement and document reference exists
-- all 8 diagrams render, and all JSON and YAML examples parse
-- no credentials appear in the documents
-
-Writing and checking the documents also exposed five design errors, all corrected:
-
-1. A deployment could be inserted as already `queued`, skipping the approval check.
-2. An approval could be marked approved without a recorded decision.
-3. A release restored by rollback had no legal way back to `released`.
-4. Revocable sessions were promised, but there was no table for them.
-5. GitOps `push` events were expected from a GitHub App that is not installed on that repository.
-
-## 4. What was not verified
-
-| Item | Why | When |
+| Decision | What changed | Where |
 |---|---|---|
-| Windows edition, WSL, Docker and free disk space | Phase 0 could not read them | Before Phase 1: run the check in section 4.4 of the infrastructure document |
-| Real memory use | The figures are planned limits | Each phase; the key test is 5.1 |
-| Argo CD on k3d on this laptop | Not installed | Start of Phase 5 |
-| Signature checking in n8n Community | Needs a running n8n | Task 4.2 |
-| Whether Render, Supabase and Cloudflare ask for a card at sign-up | Not stated in the pages checked | Only if the fallback is used |
+| **Q1** Public repositories, with conditions | Publication gate: history scan, synthetic data, log and artifact review. Creating repositories still needs separate approval | Security 11; Plan 1.2, 8.6 |
+| **Q2** Hybrid approval | Refused by default. Allowed only with a demonstration policy *and* a server setting, and labelled everywhere. Independent GitHub approver supported | ADR-010; Architecture 6; AC-14 |
+| **Q3** No rollback to a known critical vulnerability | Rollback gate, critical `rollback_blocked` incident with a reason, and a required human recovery decision. No waivers | ADR-014; Architecture 6; AC-13 |
+| **Q4** PostgreSQL and Procrastinate | Confirmed. `JobQueue` interface kept; no Redis | ADR-003 |
 
-**Existing projects.** Only top-level folder names in your `Projects`, `Projects` subfolders, others and `Documents` folders were visible. None is named OP.see or ReleasePilot. Your `Projects` folder contains a `.git` folder, so it appears to be a Git repository itself. OP.see should live outside it, in `~/code/opsee` inside WSL, to avoid one repository inside another.
+Q1's answer had no heading in the review. It was read as acceptance with conditions, and the owner was told so before the documents were changed.
 
-## 5. Questions for your review
+## 3. Corrections
 
-**1. Can all five repositories be public?**
-Recommended: yes. Free attestations, unlimited standard CI and deployment protection rules all need public repositories. If no, the evidence design in ADR-004 must change.
+| # | Correction | Result |
+|---|---|---|
+| 1 | Role levels | Platform administrator is platform-level; the four other roles are team-level. The database refuses approvals and recovery decisions from an administrator without the team role |
+| 2 | Rollback target constraints | Composite foreign keys require the same service and environment. A trigger requires a past success, a different artifact, and that the rollback deploys exactly its target. Automatic rollback can use only the target shown at approval |
+| 3 | Consistent rollback policy | Updated in all affected documents. The consistency script now checks it |
+| 4 | Reproducible tests | `verification/phase-0` holds scripts, commands and output. The first run is kept under the tag `phase-0-initial` |
+| 5 | Reusable workflow trust | See below |
 
-**2. How should approvals work while you are the only person?**
-Recommended: ask a friend or classmate to act as release manager for the final demonstration, and allow recorded self-approval until then. The alternative is self-approval throughout, which is simpler but makes the separation-of-duties claim weaker.
+**Correction 5 found a real gap.** GitHub lets *any* repository call a reusable workflow in a public repository, and there is no setting to limit callers. The first design named the signer check as the control and did not address this. OP.see now accepts evidence only from registered repositories, signed by a reviewed commit of the trusted workflow, for the exact source commit, branch and image digest. This was checked against documentation, **not yet with live signatures**. That test is task 2.5.
 
-**3. Should a rollback be allowed to an older version that now has a known critical vulnerability?**
-This is a real trade-off. Allowing it restores service quickly but knowingly runs a vulnerable version. Blocking it keeps the rule absolute but may leave production broken. Recommended, and currently specified: allow it. Phase 5 would add a critical incident so that the risk is visible.
+## 4. Test results
 
-**4. Do you accept replacing Redis and Celery with PostgreSQL and Procrastinate?**
-Recommended: yes. If you want Celery for your CV, it can be added behind the same interface, at the cost of an extra service and an outbox.
+Both runs were repeated from a fresh clone of the repository.
 
-## 6. Next step
+| Check | First report | This revision |
+|---|---|---|
+| Schema loads in PostgreSQL 16 | 28 tables | 30 tables |
+| Operations that must be refused | 16 of 16 | 45 of 45 |
+| Operations that must be accepted | 7 of 7 | 18 of 18 |
+| Audit tamper checks | 2 of 2 | 2 of 2 |
+| Queue checks | 3 of 3 | 3 of 3 |
+| Consistency checks | 36 of 36 | 45 of 45 |
+| Secret findings in local Git history | Not run | 0 (one tool; the publication gate asks for two) |
 
-After you answer the questions and accept Phase 0, Phase 1 begins with the laptop check and then the `payments` and `orders` services. Creating GitHub repositories will need your separate approval.
+These run in a temporary cloud workspace with PostgreSQL 16, not on the laptop. They test the design: the schema, the queue library and the documents. No application code exists yet.
+
+**Defects found and fixed in this revision**
+
+1. A production deployment could be queued with a verdict made for another gate or environment. Verdicts are now tied to both.
+2. If a policy said production needed no approval, the database allowed it. Production promotion now always needs one.
+3. The database did not check the approver's role or detect self-approval. It now does both, and ignores what the caller claims.
+4. An approval's expiry could be extended after it was granted. Its scope is now fixed.
+5. The reusable workflow accepted any caller, as described above.
+
+## 5. Choices made while applying the decisions
+
+Please object if any of these is not what you intended.
+
+1. **A target that cannot be scanned recently enough is treated as unsafe.** You ruled out versions "currently known" to be vulnerable; this covers the case where current knowledge is missing.
+2. **The rollback rule covers requested rollbacks and all three environments**, not only automatic ones in production.
+3. **`critical_vulnerabilities` accepts only `block`, and `production_approval` only `required`.** Otherwise a softer policy version would be a waiver by another name.
+4. **Requesting a deployment counts as involvement.** Someone who requests a production deployment cannot also approve it under the standard policy. In a two-person team, one requests and the other approves.
+
+## 6. Still open
+
+| Item | Who | Needed before |
+|---|---|---|
+| Laptop readiness results (infrastructure document, section 4.4) | Owner runs the commands | Phase 1 |
+| Live test of forged attestations | Phase 2 | Phase 3 |
+| Real memory use, and Argo CD on this laptop | Phase 5, task 5.1 | Rest of Phase 5 |
+| Signature checking in n8n Community | Phase 4, task 4.2 | Rest of Phase 4 |
+| Independent release manager for the demonstration | Owner | Phase 8 |
+
+## 7. What needs your approval
+
+1. Acceptance of Phase 0.
+2. Authorisation to start Phase 1, as local work only.
+3. Separately, and later: creating the GitHub repositories, after the publication gate passes.
+
+Nothing has been pushed, published, deployed or created outside the local repository. The changes are on the branch `phase-0-owner-review`; compare them with `git diff phase-0-initial..phase-0-owner-review -- docs`.

@@ -1,17 +1,18 @@
   pass release_transitions diagram = SQL
   pass deployment_transitions diagram = SQL
   pass ER tables exist
-  pass 40 requirements: phase in PRD = plan
-  pass ADR references resolve (13)
-  pass AC references resolve (12)
+  pass 44 requirements: phase in PRD = plan
+  pass ADR references resolve (15)
+  pass AC references resolve (14)
   pass every AC assigned to a phase
   pass NFR references resolve (11)
-  pass T references resolve (20)
+  pass T references resolve (24)
   pass FR references resolve
   pass link DATABASE_DESIGN.md->SYSTEM_ARCHITECTURE.md
   pass link DATABASE_DESIGN.md->API_SPECIFICATION.md
   pass link DATABASE_DESIGN.md->TECHNOLOGY_DECISIONS.md
   pass link DATABASE_DESIGN.md->SYSTEM_ARCHITECTURE.md
+  pass link INFRASTRUCTURE_AND_HOSTING.md->SECURITY_AND_THREAT_MODEL.md
   pass link PHASED_IMPLEMENTATION_PLAN.md->PROGRESS.md
   pass link SECURITY_AND_THREAT_MODEL.md->SYSTEM_ARCHITECTURE.md
   pass link SECURITY_AND_THREAT_MODEL.md->API_SPECIFICATION.md
@@ -19,11 +20,19 @@
   pass link SYSTEM_ARCHITECTURE.md->SECURITY_AND_THREAT_MODEL.md
   pass link TECHNOLOGY_DECISIONS.md->INFRASTRUCTURE_AND_HOSTING.md
   pass link TECHNOLOGY_DECISIONS.md->DATABASE_DESIGN.md
-  pass link TECHNOLOGY_DECISIONS.md->PHASE_0_REPORT.md
   pass approval kinds & roles in API
   pass policy example has every key in brief
   pass token scopes defined
   pass codes: errors used are listed
+  pass critical vulnerabilities block deploy and rollback in every policy example
+  pass standard policy refuses self-approval and is not a demonstration
+  pass demonstration policy differs only in who may approve
+  pass blocked rollback appears in every affected document
+  pass rollback reasons in schema = architecture
+  pass recovery decisions in schema = API
+  pass administrator is platform-level, others team-level
+  pass attestation command pins signer, signer commit, source, branch and digest
+  pass laptop commands include Compose
   pass no secrets
   pass no home server / personal names
   pass mermaid DATABASE_DESIGN.md#0
@@ -34,4 +43,4 @@
   pass mermaid SYSTEM_ARCHITECTURE.md#1
   pass mermaid SYSTEM_ARCHITECTURE.md#2
   pass mermaid SYSTEM_ARCHITECTURE.md#3
-RESULT 36 checks, 0 failed; tables=28, diagrams=8
+RESULT 45 checks, 0 failed; tables=30, diagrams=8

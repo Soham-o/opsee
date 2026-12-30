@@ -1,20 +1,70 @@
-PostgreSQL 160016 | schema loaded: 28 tables
+PostgreSQL 160016 | schema loaded: 30 tables
+
+States and approvals
   refused   release jumps to released  <- illegal release transition collecting_evidence -> released
+  refused   insert release already released  <- releases must start as collecting_evidence
+  refused   insert deployment already queued  <- deployments must start as pending_policy
+  accepted  create production deployment
+  refused   second active deployment  <- duplicate key value violates unique constraint "one_active_deployment_idx"
   refused   queue with no approval request  <- required approvals are not in place
   accepted  move to awaiting_approval
-  refused   queue from awaiting_approval, none requested  <- required approvals are not in place
+  refused   approval that starts approved  <- approval_requests must start as pending
+  refused   production approval asked of the wrong role  <- new row for relation "approval_requests" violates check constraint "approval_requests_check"
+  refused   approval for a different artifact  <- insert or update on table "approval_requests" violates foreign key constraint "approval_request
   accepted  raise approval request
   refused   queue while approval is pending  <- required approvals are not in place
-  accepted  mark approved without a decision row
-  refused   queue when no decision is recorded  <- required approvals are not in place
+  refused   mark approved with no decision  <- no matching decision is recorded
   refused   decision with a meaningless reason  <- new row for relation "approval_decisions" violates check constraint "approval_decisions_reason_
-  accepted  record decision
-  refused   insert deployment already queued  <- deployments must start as pending_policy
-  refused   insert release already released  <- releases must start as collecting_evidence
-  refused   second active deployment  <- duplicate key value violates unique constraint "one_active_deployment_idx"
+  refused   decision by a user outside the team  <- decider lacks team role release_manager
+  refused   decision by a platform administrator without a team role  <- decider lacks team role release_manager
+  refused   self-approval by the author under the standard policy  <- self-approval is not allowed by this policy
+  accepted  decision by an independent release manager
+  refused   second decision on the same request  <- duplicate key value violates unique constraint "approval_decisions_approval_request_id_key"
+  refused   extend an approval's expiry  <- approval scope is immutable
+  accepted  mark approved
   accepted  queue after approval
   accepted  start committing
-  refused   syncing without a commit SHA  <- new row for relation "deployments" violates check constraint "deployments_check2"
+  refused   syncing without a commit SHA  <- new row for relation "deployments" violates check constraint "deployments_check4"
+
+Verdicts belong to one gate and environment
+  refused   queue production using the eligibility verdict  <- policy evaluation is for a different gate or environment
+  refused   queue production using the staging verdict  <- policy evaluation is for a different gate or environment
+  refused   queue production without approval when policy says allow  <- production approval is not in place
+  refused   queue a denied deployment  <- policy outcome is deny
+
+Rollback targets
+  refused   target from another environment  <- insert or update on table "deployments" violates foreign key constraint "deployments_rollback_t
+  refused   target from another service  <- insert or update on table "deployments" violates foreign key constraint "deployments_rollback_t
+  refused   target that was cancelled, never succeeded  <- rollback target never succeeded
+  refused   target with the same artifact  <- rollback target is the same artifact
+  accepted  promotion with a valid known-good target
+  refused   change the target after policy has run  <- rollback target is fixed once policy has run
+  accepted  self-approval under a demonstration policy
+  accepted  self-approval is flagged although the caller sent false
+
+Rollback and critical vulnerabilities
+  refused   rollback without a target  <- a rollback must deploy exactly its target
+  refused   rollback that deploys something other than its target  <- a rollback must deploy exactly its target
+  accepted  automatic rollback to the approved target
+  refused   queue rollback when the target was never scanned  <- rollback target has no clean vulnerability scan
+  refused   queue rollback when the target has a critical vulnerability  <- rollback target has no clean vulnerability scan
+  accepted  reject the unsafe rollback
+  refused   blocked rollback recorded as a minor incident  <- new row for relation "incidents" violates check constraint "incidents_check1"
+  refused   blocked rollback without a reason  <- new row for relation "incidents" violates check constraint "incidents_check"
+  accepted  open critical incident with a reason
+  refused   close it with no recovery decision  <- a human recovery decision is required first
+  refused   downgrade it to avoid the decision  <- a blocked-rollback incident cannot be reclassified
+  refused   recovery decision by a platform administrator without a team role  <- decider lacks team role release_manager
+  refused   recovery target from another environment  <- target never succeeded for this service and environment
+  accepted  decide to hold while investigating
+  refused   close it while on hold  <- a human recovery decision is required first
+  accepted  decide to fix forward
+  accepted  close it after a real decision
+  accepted  queue rollback once a newer scan is clean
+  refused   automatic rollback to a target nobody approved  <- automatic rollback may only use the target shown at approval
+
+Records and permissions
+  refused   trust a workflow by tag instead of commit  <- new row for relation "trusted_workflow_versions" violates check constraint "trusted_workflow_ve
   refused   duplicate digest  <- duplicate key value violates unique constraint "artifacts_digest_key"
   refused   edit an audit event  <- audit_events is append-only
   refused   truncate the audit trail  <- audit_events is append-only
@@ -24,4 +74,4 @@ PostgreSQL 160016 | schema loaded: 28 tables
   accepted  application role appends to audit
   tamper    intact chain verifies: True; altered row 3 reported as: [(3,)]
 
-RESULT negative=16 positive=7 tamper=2 wrong=0
+RESULT negative=45 positive=18 tamper=2 wrong=0

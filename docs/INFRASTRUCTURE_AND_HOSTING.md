@@ -1,6 +1,6 @@
 # OP.see: Infrastructure and Hosting
 
-Status: Phase 0, for review. **All pricing and limits checked on 2026-12-30.** Free plans change often, so check again before signing up for anything.
+Status: Phase 0, revised after owner review. **All pricing and limits checked on 2026-12-30.** Free plans change often, so check again before signing up for anything.
 
 Evidence labels: **[O]** official documentation or pricing page. **[3P]** third-party page, less reliable. **[?]** not confirmed.
 
@@ -52,7 +52,7 @@ The main reason for local-first is that **no card-free option found here runs th
 | Deployment protection rules on the free plan are for public repositories only | [O: [plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans)] |
 | Container registry storage and bandwidth are currently free; one month's notice of any change | [O: [Packages billing](https://docs.github.com/en/billing/concepts/product-billing/github-packages)] |
 
-**Effect on the project:** repositories must be public. Keep CI artifacts for 7 days to stay under 500 MB. Use only standard `ubuntu` runners.
+**Effect on the project:** repositories must be public. The owner accepts this, subject to the publication gate in the [security document](SECURITY_AND_THREAT_MODEL.md) and separate approval to create them. Keep CI artifacts for 7 days to stay under 500 MB. Use only standard `ubuntu` runners.
 
 ### 3.3 Application hosting
 
@@ -172,18 +172,38 @@ That leaves about 8 GB for Windows, the editor and a browser. "Everything" leave
 
 Have at least 60 GB free before Phase 1. WSL's virtual disk grows but does not shrink by itself, so clean up regularly with `docker system prune`. Keep the code in the WSL file system (`~/code/opsee`), not under `/mnt/c`, because file access across the boundary is much slower.
 
-### 4.4 Check your laptop
+### 4.4 Laptop readiness check
 
-I could not see these values from Phase 0. Run this in PowerShell and share the output before Phase 1:
+**Status: pending.** Remote access to read these values was declined on 2026-12-30, so the owner runs the commands and shares the output. They only read information. Docker Desktop should be running first.
 
 ```powershell
 wsl --version
 wsl --list --verbose
 docker version --format '{{.Server.Version}}'
+docker compose version
 git --version
 Get-PSDrive C | Select-Object @{n='FreeGB';e={[math]::Round($_.Free/1GB)}}
-Get-CimInstance Win32_OperatingSystem | Select-Object Caption, @{n='FreeRamGB';e={[math]::Round($_.FreePhysicalMemory/1MB,1)}}
+Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber, @{n='TotalRamGB';e={[math]::Round($_.TotalVisibleMemorySize/1MB,1)}}, @{n='FreeRamGB';e={[math]::Round($_.FreePhysicalMemory/1MB,1)}}
 ```
+
+Compared with the first version of this section, `docker compose version`, the Windows build and total memory were added, because the check needs them.
+
+| Item | Needed | Result |
+|---|---|---|
+| Windows version | Supported by current Docker Desktop: Windows 11 23H2 (build 22631) or later, or Windows 10 22H2 | Pending |
+| WSL version | 2.1.5 or later | Installed; version pending |
+| WSL distribution | One Linux distribution on version 2 | Pending |
+| Docker Desktop | Installed | Installed; version pending |
+| Docker Engine | Responds | Pending |
+| Docker Compose | v2 or later | Pending |
+| Git | Installed | Installed; version pending |
+| Free disk space | 60 GB | Pending |
+| Total memory | 16 GB | Pending |
+| Free memory | 8 GB before starting the Phase 5 or 6 working modes | Pending |
+
+"Installed" comes from the names of installed applications, which were visible before access was declined. Requirements for Windows and WSL are from the [Docker install guide](https://docs.docker.com/desktop/setup/install/windows-install.md), checked 2026-12-30.
+
+**If something is missing:** nothing is installed or changed without approval. A shortfall is recorded here with the options.
 
 ## 5. Fallback architecture
 

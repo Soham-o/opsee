@@ -23,8 +23,25 @@ The password is only for this local throwaway container. The scripts drop and re
 
 | Script | Checks |
 |---|---|
-| `db_checks.py` | Loads the SQL from `docs/DATABASE_DESIGN.md`, then tries operations that must fail and operations that must work |
+| `db_checks.py` | Loads the SQL from `docs/DATABASE_DESIGN.md`, then tries operations that must fail and operations that must work. Key probes also check *why* an operation was refused |
 | `queue_spike.py` | Whether Procrastinate jobs commit and roll back with our own rows |
-| `consistency.py` | States, tables, requirements, references, examples and diagrams across the documents |
+| `consistency.py` | States, tables, requirements, references, examples, diagrams and owner decisions across the documents |
+| `history_secret_scan.py` | Every file version in the local Git history. Run it separately |
 
-`results/` holds the actual output of the recorded run. Timings and the PostgreSQL patch version can differ on your machine; the `RESULT` lines should not.
+## Two recorded runs
+
+| Run | Git reference | Output | Database | Queue | Consistency |
+|---|---|---|---|---|---|
+| First report | tag `phase-0-initial` | `results-initial/` | 16 refused, 7 accepted, 2 tamper | 3 of 3 | 36 of 36 |
+| After owner review | branch `phase-0-owner-review` | `results/` | 45 refused, 18 accepted, 2 tamper | 3 of 3 | 45 of 45 |
+
+To reproduce the first run, check out its own documents and scripts:
+
+```bash
+git worktree add ../opsee-initial phase-0-initial
+../opsee-initial/verification/phase-0/run_all.sh /tmp/opsee-initial-results
+```
+
+The first run was originally done with shell scripts. They were rewritten in Python so that they work on any machine, with the same probes, and give the same counts.
+
+Timings and the PostgreSQL patch version can differ on your machine; the `RESULT` lines should not. Without `mmdc` the diagram checks are skipped, and the script says so.

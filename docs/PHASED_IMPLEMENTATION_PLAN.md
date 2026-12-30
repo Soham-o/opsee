@@ -1,10 +1,10 @@
 # OP.see: Phased Implementation Plan
 
-Status: Phase 0, for review. Progress is tracked in [PROGRESS.md](PROGRESS.md).
+Status: Phase 0, revised after owner review. Progress is tracked in [PROGRESS.md](PROGRESS.md).
 
 ## 1. How phases work
 
-- A phase starts only after the previous one is reviewed and accepted.
+- A phase starts only after the owner has reviewed the previous one and explicitly authorised the next. **Phase 1 is not authorised yet.**
 - Every phase ends with something that can be demonstrated on its own.
 - **Common definition of done:** tests pass in CI; documents are updated; no secrets are in Git; memory use is measured and recorded; limitations are written down; the demonstration was run from a clean checkout.
 - Effort is a relative size (S, M, L), not a date.
@@ -32,12 +32,13 @@ Phases 4 and 5 depend only on Phase 3. The default is numeric order, but they ca
 | Task | Detail |
 |---|---|
 | 1.1 | Confirm laptop readiness with the check in the infrastructure document |
-| 1.2 | Create the five public repositories (needs approval) |
+| 1.2 | Develop in local repositories first. Pass the publication gate (security document, section 11), then create the five public repositories (**needs separate approval**) |
 | 1.3 | Build `payments`: create and read payments, `/healthz`, `/readyz`, `/version`, `/metrics` |
 | 1.4 | Build `orders`: creates an order and calls `payments`, with a timeout and clear failure |
+| 1.4a | Use only synthetic data, produced by a seeded generator so that it is clearly artificial |
 | 1.5 | Add a fault switch (`FAULT_MODE=errors\|slow\|unhealthy`) for later recovery tests. It is off by default and labelled as test equipment |
 | 1.6 | Write multi-stage Dockerfiles: non-root user, read-only file system, pinned base image digest |
-| 1.7 | Build the reusable workflow in `opsee-workflows`: lint, test, build, push by digest |
+| 1.7 | Build the reusable workflow in `opsee-workflows`: lint, test, build, push by digest. Callers pin it by full commit SHA, and a CI check enforces that |
 | 1.8 | Lint workflows with `actionlint` and `zizmor`; protect branches |
 
 **Tests:** unit tests, API tests, a contract test between the services, and a container start test.
@@ -53,12 +54,13 @@ Phases 4 and 5 depend only on Phase 3. The default is numeric order, but they ca
 | 2.2 | Add scans for vulnerabilities, secrets and configuration |
 | 2.3 | Generate a CycloneDX SBOM |
 | 2.4 | Attest provenance, SBOM, test results and scan results against the digest |
-| 2.5 | Write a verification script that applies every check in section 6 of the security document |
+| 2.5 | Write a verification script that applies every check in section 6.1 of the security document. Test it live against forged cases, including a call from an unregistered repository |
+| 2.5a | Pass report hashes as job outputs and prove that a caller's job cannot replace a report before signing |
 | 2.6 | Keep a deliberately vulnerable image on a test branch for AC-2 and AC-3 |
 | 2.7 | Measure report sizes and update the retention estimate |
 
-**Tests:** verification succeeds for a good image and fails for a wrong signer, wrong repository, wrong digest and missing attestation.
-**Done when:** verification works from a machine with no special access, and all four failure cases are rejected. **Covers:** FR-3.2, FR-3.5.
+**Tests:** verification succeeds for a good image and fails for a wrong signer, unregistered caller, unreviewed workflow commit, wrong branch, wrong source commit, wrong digest, self-hosted runner and missing attestation.
+**Done when:** verification works from a machine with no special access, and all eight failure cases are rejected. **Covers:** FR-3.2, FR-3.5.
 
 ## 4. Phase 3: Release control plane (L)
 
@@ -67,14 +69,14 @@ Phases 4 and 5 depend only on Phase 3. The default is numeric order, but they ca
 | Step | Tasks |
 |---|---|
 | 3a Foundation | Project layout, configuration, Compose `core` profile, `make` commands, migrations from the reference schema, structured logs, health endpoints |
-| 3b Domain | Policy engine and state machine as pure code, with tests written first |
+| 3b Domain | Policy engine, including the rollback gate, and state machine as pure code, with tests written first |
 | 3c Intake | Create `opsee-reader` App (needs approval); webhook endpoint; reconciler; pipeline records; failure explanation |
 | 3d Evidence | Attestation verification, worker-side Trivy scan, evidence storage |
-| 3e Access | GitHub sign-in, roles, sessions, tokens, approvals, audit verification |
+| 3e Access | GitHub sign-in, platform and team roles, sessions, tokens, approvals, demonstration mode, trusted workflow versions, audit verification |
 | 3f Dashboard | Release list, release detail with timeline, approval page |
 
-**Tests:** 100% branch coverage of the policy engine and state machine; property tests that no sequence of events reaches `queued` without the required approvals; concurrency tests; every endpoint against every role; worker killed at each step; the database tests from Phase 0 in CI.
-**Done when:** AC-2, AC-4, AC-5, AC-8 and AC-11 pass; the approval parts of AC-3, AC-7 and AC-12 pass against a deployment held at `queued`. **Covers:** FR-1.x, FR-2.x, FR-3.3, FR-3.4, FR-3.6, FR-4.x, FR-5.1 to FR-5.4, FR-6.3, FR-8.1 to FR-8.3.
+**Tests:** 100% branch coverage of the policy engine and state machine; property tests that no sequence of events reaches `queued` without the required approvals; concurrency tests; every endpoint against every role; worker killed at each step; the checks in `verification/phase-0` in CI.
+**Done when:** AC-2, AC-4, AC-5, AC-8, AC-11 and AC-14 pass; the approval parts of AC-3, AC-7 and AC-12 pass against a deployment held at `queued`. **Covers:** FR-1.x, FR-2.x, FR-3.3, FR-3.4, FR-3.6, FR-4.x (including the rollback gate), FR-5.1 to FR-5.4, FR-6.3, FR-8.1 to FR-8.3.
 
 This is the largest phase. Each step from 3a to 3f is reviewed separately.
 
@@ -104,11 +106,12 @@ This is the largest phase. Each step from 3a to 3f is reviewed separately.
 | 5.3 | Argo CD projects and applications; namespaces, quotas, network policies, admission policy |
 | 5.4 | Create `opsee-deployer` App (needs approval); GitOps writer with commit trailers |
 | 5.5 | Sync watcher and verification: Argo CD health, running digest, health URL |
-| 5.6 | Automatic and manual rollback |
+| 5.6 | Automatic and manual rollback through the rollback gate; daily rescan of running versions and rollback targets |
+| 5.6a | Blocked-rollback incidents and recovery decisions |
 | 5.7 | Drift detection |
 
-**Tests:** crash between commit and record; competing commits; sync timeout; failed health check; failed rollback; first deployment with no rollback target; image by tag rejected.
-**Done when:** AC-1, AC-3, AC-6, AC-9, AC-10 and AC-12 pass in the real cluster. **Covers:** FR-6.1, FR-6.2, FR-6.4, FR-6.5, FR-7.1, FR-7.3.
+**Tests:** crash between commit and record; competing commits; sync timeout; failed health check; failed rollback; rollback target that is vulnerable, unscanned or from another service or environment; first deployment with no rollback target; image by tag rejected.
+**Done when:** AC-1, AC-3, AC-6, AC-9, AC-10, AC-12 and AC-13 pass in the real cluster. **Covers:** FR-3.7, FR-6.1, FR-6.2, FR-6.4, FR-6.5, FR-7.1, FR-7.3, FR-7.6.
 
 ## 7. Phase 6: Observability and recovery (M)
 
@@ -146,12 +149,12 @@ This is the largest phase. Each step from 3a to 3f is reviewed separately.
 
 | Task | Detail |
 |---|---|
-| 8.1 | Run AC-1 to AC-12 as an end-to-end suite |
+| 8.1 | Run AC-1 to AC-14 as an end-to-end suite. Use an independent release manager with their own GitHub account if available; otherwise label the run as self-approved |
 | 8.2 | Failure simulation: stop each component during a release |
 | 8.3 | Load test: webhook bursts, and reads with 1,000 releases |
 | 8.4 | Security review against every threat; restore a backup |
 | 8.5 | Setup test by someone who has not seen the project |
-| 8.6 | Runbooks, demonstration video, portfolio page (publication needs approval) |
+| 8.6 | Repeat the publication gate. Runbooks, demonstration video, portfolio page (publication needs approval) |
 | 8.7 | Optional: AI summaries (FR-9.1) |
 
 **Done when:** every acceptance criterion passes from a clean checkout and results are published with their real numbers, including any missed target.
@@ -162,12 +165,12 @@ This is the largest phase. Each step from 3a to 3f is reviewed separately.
 |---|---|
 | FR-3.1 | 1 |
 | FR-3.2, FR-3.5 | 2 |
-| FR-1.1–1.3, FR-2.1–2.5, FR-3.3, FR-3.4, FR-3.6, FR-4.1–4.5, FR-5.1–5.4, FR-6.3, FR-8.1–8.3 | 3 |
+| FR-1.1–1.4, FR-2.1–2.5, FR-3.3, FR-3.4, FR-3.6, FR-4.1–4.6, FR-5.1–5.4, FR-6.3, FR-8.1–8.3 | 3 |
 | FR-5.5, FR-5.6 | 4 |
-| FR-6.1, FR-6.2, FR-6.4, FR-6.5, FR-7.1, FR-7.3 | 5 |
+| FR-3.7, FR-6.1, FR-6.2, FR-6.4, FR-6.5, FR-7.1, FR-7.3, FR-7.6 | 5 |
 | FR-7.2, FR-7.4, FR-7.5, FR-8.4 | 6 |
 | FR-9.1 | 8 |
 
 ## 11. Actions that need your approval
 
-Creating repositories, GitHub Apps or accounts; publishing images; sending messages to a real channel; running the tunnel; applying OpenTofu; publishing the portfolio.
+Starting each phase; creating repositories, GitHub Apps or accounts; publishing images; sending messages to a real channel; running the tunnel; configuring external hosting; applying OpenTofu; pushing to `main` or merging pull requests; publishing the portfolio.

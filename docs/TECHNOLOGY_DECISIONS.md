@@ -1,6 +1,6 @@
 # OP.see: Technology Decisions
 
-Status: Phase 0, for review. Date: 2026-12-30.
+Status: Phase 0, revised after owner review. Date: 2026-12-30.
 Pricing and limits behind these decisions are in [INFRASTRUCTURE_AND_HOSTING.md](INFRASTRUCTURE_AND_HOSTING.md).
 
 ## 1. Changes from the proposed stack
@@ -45,6 +45,8 @@ Everything else in the brief is kept.
 
 ## 3. Architecture decision records
 
+**Owner review, 2026-12-30:** ADR-001 to ADR-009 and ADR-011 to ADR-013 accepted with the overall architecture. ADR-010 is replaced by the owner's decision below. ADR-014 is an owner decision. ADR-015 answers a correction the owner asked for.
+
 ### ADR-001: Modular monolith
 
 **Decision.** One Python codebase and one image, started as two processes: `api` and `worker`. Modules (registry, pipelines, evidence, policy, approvals, deployments, audit) have separate packages, and import rules are checked in CI.
@@ -76,7 +78,7 @@ Everything else in the brief is kept.
 
 **Trade-offs.** Lower throughput than Redis, and a smaller community than Celery. Retries are picked up by polling, so delays are approximate. Jobs run at least once, so handlers must be safe to repeat; that is also true of Celery.
 
-**Way out.** Jobs are queued through a small `JobQueue` interface. Moving to Celery later means adding Redis and an outbox behind it.
+**Way out.** Jobs are queued through a small `JobQueue` interface, which stays even though there is one implementation. Moving to Celery later means adding Redis and an outbox behind it. Redis is not added without a measured need.
 
 ### ADR-004: OP.see collects its own evidence
 
@@ -84,13 +86,13 @@ Everything else in the brief is kept.
 
 **Decision.** Three layers:
 
-1. Builds run in a **reusable workflow in a separate repository**, `opsee-workflows`. Its identity is recorded in the attestation, and OP.see accepts only that signer.
+1. Builds run in a **reusable workflow in a separate repository**, `opsee-workflows`. Its identity is recorded in the attestation, and OP.see accepts only that signer, at a reviewed commit, for registered repositories (ADR-015).
 2. Test, provenance and SBOM evidence must be **attested and bound to the image digest**.
 3. OP.see **scans the image itself**, because vulnerability results change over time and can be checked independently.
 
 **Trade-offs.** Each image is scanned twice, and the worker needs memory for Trivy. Test results still rest on the trusted workflow, because OP.see does not rerun tests. A developer can also write a test that checks nothing; code review covers that, not OP.see.
 
-**Constraint.** Attestations are available on GitHub's free plan for public repositories only ([GitHub docs](https://docs.github.com/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds)). All repositories are therefore public.
+**Constraint.** Attestations are available on GitHub's free plan for public repositories only ([GitHub docs](https://docs.github.com/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds)). All repositories are therefore public, once the publication gate in the security document has passed and the owner has approved creating them.
 
 ### ADR-005: Approvals are decided in OP.see, not in n8n
 
@@ -132,19 +134,28 @@ Everything else in the brief is kept.
 
 **Trade-off.** Namespaces are weaker isolation than separate clusters. A cluster-wide failure affects every environment. The demo states this openly.
 
-### ADR-010: Self-approval is allowed only when policy says so
+### ADR-010: Self-approval is off, except in a labelled demonstration mode
 
-**Context.** Separation of duties needs two people. This project currently has one.
+**Context.** Separation of duties needs two people. This project often has one.
 
-**Decision.** Policy has `allow_self_approval`, default `false`. When it is `true`, the decision is stored with `self_approval = true` and the dashboard shows it. OP.see never invents a second approver.
+**Decision (owner).**
 
-**Open for review:** see question 2 in [PHASE_0_REPORT.md](PHASE_0_REPORT.md).
+- The standard policy refuses self-approval. "Self" means the person who wrote the change or requested the deployment.
+- A separate demonstration policy can allow it, and only on a server started in demonstration mode.
+- Every self-approval is marked in the audit trail, the release page and exports.
+- An independent GitHub user can be `release_manager`. The final demonstration uses a friend or classmate with their own account, if available.
+
+**Rule for documentation and demonstrations.** Self-approval is never presented as separation of duties.
+
+**Enforcement.** The database works out whether a decision is a self-approval and ignores what the caller claims.
 
 ### ADR-011: Rollback is a new Git commit
 
 **Decision.** To roll back, OP.see commits the previous digest. It does not use Argo CD's own rollback or `git revert`.
 
 **Why.** Git stays the true description of the cluster, and Argo CD's automatic sync would otherwise undo the rollback. Setting a known digest also works when several releases have happened since.
+
+**Condition.** The target must pass the rollback gate (ADR-014).
 
 **Limit.** This restores the application, not its database. Demo applications must keep each schema change compatible with the previous version.
 
@@ -161,6 +172,33 @@ Everything else in the brief is kept.
 **Decision.** In Phase 7, OpenTofu manages real things we already use: repositories, rulesets, environments and the cluster bootstrap. CI runs format, validation and tests without credentials. Plan and apply run on the laptop from a saved plan file after review.
 
 **Why not apply in CI.** Managing repositories needs administration rights. That token should not exist in a public repository's CI.
+
+### ADR-014: No rollback to a version with a known critical vulnerability
+
+**Context.** When production breaks, the last good version may since have gained a critical vulnerability. Restoring it is fast but knowingly runs unsafe software. Refusing it may extend the outage. Phase 0 first proposed allowing it.
+
+**Decision (owner).** Refuse it in v1, for automatic and requested rollbacks, in every environment. Open a critical incident that states why no safe rollback is available, and require an authorised person to decide what happens next. There is no exception process in v1; emergency risk exceptions may be considered later.
+
+**Details settled while applying it**
+
+- "Currently known" needs current knowledge. If the target's scan is older than `max_scan_age_hours` and cannot be refreshed, the rollback is refused with reason `scan_unavailable`. This follows the principle that missing information means no.
+- Running versions and rollback targets are rescanned daily, so this should be rare.
+- OP.see does not switch to another version by itself, because the approver agreed to a specific one.
+- `critical_vulnerabilities` and `rollback_critical_vulnerabilities` accept only `block`, so publishing a softer policy cannot become a hidden waiver.
+
+**Trade-off.** Some outages will last longer. The recovery routes are a new fixed release or an older version that passes the gate.
+
+### ADR-015: Trust the workflow by reviewed commit and registered repository
+
+**Context.** `opsee-workflows` is public, and GitHub lets any repository call a public reusable workflow. A signature from it therefore proves how something was built, not that it is ours.
+
+**Decision.** Accept evidence only when the signer workflow, its commit SHA, the source repository, the source commit, the branch and the image digest all match values OP.see already holds. Reviewed workflow commits are listed in `trusted_workflow_versions`.
+
+**Alternative.** A private workflow repository would limit callers, but attestations for private repositories need GitHub Enterprise Cloud, and it would hide the build process from reviewers.
+
+**Trade-off.** Each workflow update needs a review, an approval in OP.see and an update to callers.
+
+**Status.** Checked against documentation. The live test with forged cases is task 2.5.
 
 ## 4. Known limitations
 

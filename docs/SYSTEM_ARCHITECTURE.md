@@ -1,6 +1,6 @@
 # OP.see: System Architecture
 
-Status: Phase 0, for review. Decisions are recorded in [TECHNOLOGY_DECISIONS.md](TECHNOLOGY_DECISIONS.md) as ADR-001 to ADR-013.
+Status: Phase 0, revised after owner review. Decisions are recorded in [TECHNOLOGY_DECISIONS.md](TECHNOLOGY_DECISIONS.md) as ADR-001 to ADR-015.
 
 ## 1. Principles
 
@@ -76,7 +76,7 @@ flowchart TB
 | **PostgreSQL** | Durable state, audit and job queue | Be exposed outside the Compose network |
 | **Dashboard** | Shows releases; collects decisions | Contain any authorisation logic of its own |
 | **n8n** | Formats and routes messages, reminders, escalation | Approve, deploy or hold release state |
-| **Trusted workflow** | Test, build, push, SBOM, attest | Accept build commands from callers beyond documented inputs |
+| **Trusted workflow** | Test, build, push, SBOM, attest | Accept commands from callers, or be trusted at a commit that was not reviewed |
 | **GitOps repository** | Desired state for each environment | Be edited by people for image versions |
 | **Argo CD** | Makes the cluster match Git; reports health | Be told what to deploy by any other route |
 | **Prometheus, Grafana** | Metrics for verification and dashboards | Block releases by themselves; the engine reads them |
@@ -91,8 +91,9 @@ flowchart TB
 | `apply_gitops` | Deployment queued | Checks the file and commit trailer first |
 | `watch_sync` | Commit made | Read only |
 | `verify_deployment` | Argo CD healthy | Read only until the final transition |
-| `start_rollback` | Verification or sync failed | The one-active-deployment index |
+| `start_rollback` | Verification or sync failed | The one-active-deployment index. Evaluates the rollback gate before any commit |
 | `deliver_notification` | Any notable event | `dedupe_key`; n8n also checks the event ID |
+| `rescan_live_artifacts` | Daily, for running versions and rollback targets | Adds a new row; the newest is used |
 | `reconcile_github` | Every 2 minutes | Same path as `ingest_run` |
 | `reconcile_deployments` | Every 2 minutes | Compares and reports; finds stuck deployments and drift |
 | `expire_approvals` | Every minute | Conditional update |
@@ -145,14 +146,20 @@ sequenceDiagram
         O->>O: Deployment succeeded, release released
     else Any check fails
         O->>O: Deployment failed, release halted, incident opened
-        O->>G: Commit previous digest (new deployment)
-        C->>G: Pull and sync
-        O->>C: Verify again
-        O->>N: incident.opened
+        O->>O: Scan the rollback target and evaluate the rollback gate
+        alt Target passes
+            O->>G: Commit previous digest (new deployment)
+            C->>G: Pull and sync
+            O->>C: Verify again
+        else Target is unsafe or cannot be checked
+            O->>O: Rollback rejected, critical rollback_blocked incident
+            O->>N: incident.opened with the reason
+            H->>O: Record a recovery decision
+        end
     end
 ```
 
-Approving production also approves returning to the named rollback target if verification fails. The approval page says so. That makes automatic rollback an authorised production change.
+Approving production also approves returning to the named rollback target if verification fails, **provided the target is still safe at that moment**. The approval page says so. That makes automatic rollback an authorised production change. OP.see never swaps in a different target by itself.
 
 ## 6. Policy engine
 
@@ -168,13 +175,38 @@ release_policy:
   high_vulnerabilities: approval_required
   config_scan_high: approval_required
   max_scan_age_hours: 24
+  rollback_critical_vulnerabilities: block
   staging_health_check: required
   production_approval: required
   allow_self_approval: false
   approval_ttl_hours: 24
 ```
 
-This extends the example in the brief. Each vulnerability rule takes `block`, `approval_required` or `allow`. Unknown keys are rejected, so a typing mistake cannot silently disable a rule.
+This extends the example in the brief. `secrets_found`, `high_vulnerabilities` and `config_scan_high` take `block`, `approval_required` or `allow`. In v1, `critical_vulnerabilities` and `rollback_critical_vulnerabilities` accept only `block`, and `production_approval` accepts only `required`; any other value is rejected when the policy is published. The keys are written out so that the rule is visible in every policy. Unknown keys are also rejected, so a typing mistake cannot silently disable a rule.
+
+**Demonstration policy.** Self-approval needs all three of these: a policy marked `demonstration: true`, `allow_self_approval: true` inside it, and the server started with `OPSEE_DEMO_MODE=true`. A policy with only the second is rejected.
+
+```yaml
+apiVersion: opsee/v1
+name: demonstration
+demonstration: true
+release_policy:
+  tests_required: true
+  provenance_required: true
+  sbom_required: true
+  secrets_found: block
+  critical_vulnerabilities: block
+  high_vulnerabilities: approval_required
+  config_scan_high: approval_required
+  max_scan_age_hours: 24
+  rollback_critical_vulnerabilities: block
+  staging_health_check: required
+  production_approval: required
+  allow_self_approval: true
+  approval_ttl_hours: 24
+```
+
+Demonstration mode relaxes only who may approve. Every security rule stays the same.
 
 **Outcome.** The strictest rule result wins: `deny`, then `require_approval`, then `allow`. An error inside a rule counts as `deny`.
 
@@ -184,9 +216,21 @@ This extends the example in the brief. Each vulnerability rule takes `block`, `a
 | `dev` | Same, with the current scan age | Before each `dev` deployment |
 | `staging` | Same, plus `dev` succeeded | Before each `staging` deployment |
 | `prod-sim` | Same, plus `staging` verified **for the same digest**, plus approvals | Before approval, and again before the commit |
-| Rollback | Target previously succeeded in this environment | Before a rollback |
+| Rollback | Target succeeded earlier for the same service and environment; its scan is within `max_scan_age_hours`; no critical vulnerabilities | When a target is chosen, and again immediately before a rollback, in every environment |
 
 Approvals are required for `prod-sim`. For `dev` and `staging`, a rule set to `approval_required` is recorded as a warning, so finding a high vulnerability does not stop testing the fix. A `block` rule blocks everywhere.
+
+**Rollback gate.** A high vulnerability in the target is recorded as a warning, because that version was accepted before. If the scan is too old, OP.see scans again; if it cannot, the target counts as unsafe. The daily rescan keeps this from happening during an outage in normal use.
+
+**When no safe rollback exists,** OP.see leaves the cluster as it is, opens a critical incident with one of these reasons, and waits:
+
+| Reason | Meaning |
+|---|---|
+| `critical_vulnerability` | The approved target now has a known critical vulnerability; the incident lists it |
+| `scan_unavailable` | The target could not be scanned recently enough |
+| `no_known_good` | There is no earlier successful version, for example on a first deployment |
+
+A release manager then records `fix_forward`, `older_safe_version` or `hold`. An older version must pass the same gate.
 
 ## 7. Communication
 
@@ -223,7 +267,7 @@ flowchart LR
     end
     net -->|B1: signature, sign-in| cp
     pr -->|B2: no secrets, read-only token| repo
-    repo -->|B3: attested signer only| twf
+    repo -->|B3: registered repo, reviewed commit| twf
     n8n -->|B4: read and receipt only| cp
     cp -->|B5: write one repository| go
     cp --> db
@@ -244,10 +288,11 @@ Controls for each boundary are in [SECURITY_AND_THREAT_MODEL.md](SECURITY_AND_TH
 | Worker crashes mid-job | Stalled-job check | Job runs again | Continues |
 | Crash after the Git commit, before it is recorded | Deployment ID in the commit trailer | The existing commit is adopted | Continues, one commit |
 | Two commits race in GitOps | GitHub returns a conflict | Fetch the file again, re-check, retry | Continues |
-| Argo CD does not sync in time | 10-minute deadline | Fail and roll back | `failed` + `halted` |
-| Health check fails | `verify_deployment` | Stop promotion, roll back, open incident | `failed` + `halted` |
+| Argo CD does not sync in time | 10-minute deadline | Same as a failed health check | `failed` + `halted` |
+| Health check fails | `verify_deployment` | Stop promotion, open incident, roll back if the target passes the rollback gate | `failed` + `halted` |
+| **Rollback target is unsafe** | Rollback gate | No commit. Critical `rollback_blocked` incident with the reason | Needs a recovery decision |
 | **Rollback also fails** | Same checks | Critical incident. **No further automatic action** | Needs a person |
-| First ever deployment fails | No known-good target | No rollback possible; incident | Needs a person |
+| First ever deployment fails | No known-good target | Critical `rollback_blocked` incident, reason `no_known_good` | Needs a recovery decision |
 | n8n down | Delivery errors | Retry; the approval is visible in the dashboard | Message delayed |
 | PostgreSQL down | Connection error | API returns `503`; worker waits | Resumes |
 | Laptop off during verification | Deadline passed on restart | Verification starts again from the beginning | Correct result, later |

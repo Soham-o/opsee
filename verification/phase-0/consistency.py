@@ -28,7 +28,7 @@ ck(f'{len(prd)} requirements: phase in PRD = plan',cov==prd,{k:(prd.get(k),cov.g
 alltxt='\n'.join(D.values())
 for pre,src,rx in (('ADR','TECHNOLOGY_DECISIONS.md',r'### (ADR-\d+)'),('AC','PRD.md',r'\| (AC-\d+) \|'),('NFR','PRD.md',r'\| (NFR-\d+) \|'),('T','SECURITY_AND_THREAT_MODEL.md',r'\| (T-\d+) \|')):
     df=set(re.findall(rx,D[src])); us=set(re.findall(r'(?<![\w-])('+pre+r'-\d+)\b',alltxt)); ck(f'{pre} references resolve ({len(df)})',us<=df,us-df)
-    if pre=='AC': ph=set(re.findall(r'AC-\d+',re.sub(r'AC-1 to AC-12','',D['PHASED_IMPLEMENTATION_PLAN.md']))); ck('every AC assigned to a phase',df<=ph,df-ph)
+    if pre=='AC': ph=set(re.findall(r'AC-\d+',re.sub(r'AC-1 to AC-14','',D['PHASED_IMPLEMENTATION_PLAN.md']))); ck('every AC assigned to a phase',df<=ph,df-ph)
 ck('FR references resolve',set(re.findall(r'FR-\d+\.\d+',re.sub('NFR','',alltxt)))<=set(prd))
 for f,t in D.items():
     for l in re.findall(r'\]\(([^)#]+?\.md)\)',t):
@@ -39,10 +39,21 @@ for f,t in D.items():
     for b in re.findall(r'```yaml\n(.*?)```',t,re.S): yaml.safe_load(b)
 ev=set(enums['release_status'])|set(enums['deployment_status'])
 api=D['API_SPECIFICATION.md']
-ck('approval kinds & roles in API',all(x in api for x in enums['approval_kind']+enums['member_role']))
+ck('approval kinds & roles in API',all(x in api for x in enums['approval_kind']+enums['team_role']))
 ck('policy example has every key in brief',all(k in D['SYSTEM_ARCHITECTURE.md'] for k in 'tests_required sbom_required critical_vulnerabilities high_vulnerabilities staging_health_check production_approval'.split()))
 scopes=set(re.search(r'Token scopes: (.*?)\.',api).group(1).replace('`','').split(', ')); used=set(re.findall(r'`(\w+:\w+)`',api)); ck('token scopes defined',used<=scopes,used-scopes)
 ck('codes: errors used are listed',all(c in re.search(r'## 7(.*?)## 8',api,re.S).group(1) for c in ('approval_stale','deployment_in_progress')))
+# Owner decisions, 2026-12-30
+pol=[yaml.safe_load(b) for b in re.findall(r'```yaml\n(.*?)```',D['SYSTEM_ARCHITECTURE.md'],re.S)]; std=next(p for p in pol if p['name']=='standard'); demo=next(p for p in pol if p['name']=='demonstration')
+ck('critical vulnerabilities block deploy and rollback in every policy example',all(p['release_policy'][k]=='block' for p in pol for k in ('critical_vulnerabilities','rollback_critical_vulnerabilities')))
+ck('standard policy refuses self-approval and is not a demonstration',std['release_policy']['allow_self_approval'] is False and not std.get('demonstration'))
+ck('demonstration policy differs only in who may approve',demo['demonstration'] is True and {k for k in std['release_policy'] if std['release_policy'][k]!=demo['release_policy'].get(k)}=={'allow_self_approval'} and set(std['release_policy'])==set(demo['release_policy']))
+ck('blocked rollback appears in every affected document',all('rollback_blocked' in D[f] or 'locked-rollback' in D[f] or 'ollback gate' in D[f] for f in ('PRD.md','SYSTEM_ARCHITECTURE.md','DATABASE_DESIGN.md','API_SPECIFICATION.md','SECURITY_AND_THREAT_MODEL.md','TECHNOLOGY_DECISIONS.md','PHASED_IMPLEMENTATION_PLAN.md')))
+rc=set(re.findall(r"'(\w+)'",re.search(r'reason_code IN \((.*?)\)',sql).group(1))); ck('rollback reasons in schema = architecture',rc==set(re.findall(r'^\| `(critical_vulnerability|scan_unavailable|no_known_good)` \|',D['SYSTEM_ARCHITECTURE.md'],re.M)))
+rd=re.findall(r"'(\w+)'",re.search(r'decision IN \((\'fix_forward.*?)\)',sql).group(1)); ck('recovery decisions in schema = API',all(x in api for x in rd) and len(rd)==3)
+ck('administrator is platform-level, others team-level',all('platform' in D[f].lower() and 'team-level' in D[f].lower() for f in ('PRD.md','API_SPECIFICATION.md','SECURITY_AND_THREAT_MODEL.md')) and 'is_platform_admin' in sql)
+ck('attestation command pins signer, signer commit, source, branch and digest',all(x in D['SECURITY_AND_THREAT_MODEL.md'] for x in ('--signer-workflow OWNER','--signer-digest WORK','--source-digest SOURCE','--source-ref refs','--repo OWNER','@sha256:DIGEST','--deny-self-hosted-runners \\')))
+ck('laptop commands include Compose','docker compose version' in D['INFRASTRUCTURE_AND_HOSTING.md'])
 secrets=re.findall(r'gh[ps]_\w{20,}|AKIA\w{16}|-----BEGIN',alltxt); ck('no secrets',not secrets)
 ck('no home server / personal names',not re.search(r'C:.Users|/home/',alltxt,re.I))
 n=0

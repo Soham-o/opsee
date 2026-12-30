@@ -1,6 +1,6 @@
 # OP.see: API Specification
 
-Status: Phase 0, for review. Base path: `/api/v1`. Format: JSON, UTF-8, timestamps in UTC (RFC 3339).
+Status: Phase 0, revised after owner review. Base path: `/api/v1`. Format: JSON, UTF-8, timestamps in UTC (RFC 3339).
 
 This document defines the contract. In Phase 3 FastAPI generates the OpenAPI file from code, and a CI test checks that every endpoint listed here exists with the stated access rule.
 
@@ -18,16 +18,22 @@ The first administrator is created with a command on the server (`opsee admin bo
 
 ## 2. Roles and scopes
 
-Roles are granted per team. Administrators manage configuration, but being an administrator does **not** grant approval rights.
+There are two levels:
 
-| Action | viewer | developer | release_manager | security_approver | administrator |
+- **Team-level roles** (`viewer`, `developer`, `release_manager`, `security_approver`) are granted per team and apply only to services that team owns.
+- **Platform administrator** is a single platform-level role. It manages teams, services, policies, tokens and trusted workflow versions, and can read everything. It grants **no** team role: an administrator cannot promote, approve, roll back or make recovery decisions unless a team has given them the matching role.
+
+In the endpoint tables, "administrator" means platform administrator. Every other role means that role in the team that owns the service.
+
+| Action | viewer (team) | developer (team) | release_manager (team) | security_approver (team) | administrator (platform) |
 |---|:-:|:-:|:-:|:-:|:-:|
 | Read releases, evidence, audit | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Retry evidence, promote to `dev` or `staging` | | ✓ | ✓ | | |
 | Request `prod-sim`, cancel, resume, roll back | | | ✓ | | |
 | Decide `production_promotion` | | | ✓ | | |
 | Decide `high_vulnerability_risk` | | | | ✓ | |
-| Manage services, teams, policies, tokens | | | | | ✓ |
+| Record a recovery decision | | | ✓ | | |
+| Manage services, teams, policies, tokens, trusted workflow versions | | | | | ✓ |
 
 Token scopes: `releases:read`, `approvals:read`, `incidents:read`, `notifications:receipt`. There is deliberately no scope for deciding or deploying.
 
@@ -56,7 +62,8 @@ There is no "create release" endpoint. A release exists only because a trusted b
 | `POST /releases/{id}/deployments` | Promote to an environment | developer (`dev`, `staging`), release_manager (`prod-sim`) | ✓ |
 | `GET /deployments/{id}` | Status, health checks, commit | viewer, `releases:read` | |
 | `POST /deployments/{id}/cancel` | Cancel before the commit starts | release_manager | ✓ |
-| `POST /deployments/{id}/rollback` | Roll back a succeeded deployment; reason required | release_manager | ✓ |
+| `POST /deployments/{id}/rollback` | Roll back a deployment to an earlier success; reason required. Runs the rollback gate | release_manager | ✓ |
+| `GET /deployments/{id}/rollback-candidates` | Earlier successes with the gate result and reason for each | viewer | |
 
 ### Approvals
 
@@ -78,6 +85,8 @@ There is no "create release" endpoint. A release exists only because a trusted b
 | `POST /policies/{name}/versions` | Publish an immutable version | administrator | ✓ |
 | `POST /policies/simulate` | Test a draft policy against a past release; changes nothing | developer | |
 | `GET /teams`, `PUT /teams/{slug}/members/{user}` | Manage roles | administrator | |
+| `GET /trusted-workflows`, `POST /trusted-workflows` | List or approve a reviewed workflow commit | administrator | |
+| `POST /trusted-workflows/{sha}/revoke` | Stop trusting a commit; reason required | administrator | |
 | `POST /tokens`, `DELETE /tokens/{id}` | Issue or revoke machine tokens | administrator | |
 
 ### Pipelines, incidents, audit and reports
@@ -87,7 +96,8 @@ There is no "create release" endpoint. A release exists only because a trusted b
 | `GET /pipeline-runs`, `GET /pipeline-runs/{id}` | Runs, jobs and failure explanation | viewer | |
 | `GET /incidents` | List incidents | viewer, `incidents:read` | |
 | `POST /incidents/{id}/acknowledge` | Take ownership | developer | ✓ |
-| `POST /incidents/{id}/resolve` | Close with a resolution | release_manager | ✓ |
+| `POST /incidents/{id}/recovery-decisions` | Record `fix_forward`, `older_safe_version` or `hold` | **User** with release_manager | ✓ |
+| `POST /incidents/{id}/resolve` | Close with a resolution. A `rollback_blocked` incident needs a recovery decision other than `hold` first | release_manager | ✓ |
 | `GET /audit-events` | Search by entity, actor, action or time | viewer | |
 | `GET /audit-events/verify` | Check the hash chain | viewer | |
 | `GET /reports/delivery` | Delivery metrics for a period | viewer | |
@@ -141,6 +151,30 @@ POST /api/v1/approvals/2f64.../decision
 
 The client sends back the digest and evaluation that were on screen. If either has changed, the API answers `409 approval_stale` and records nothing. This prevents approving something different from what was read.
 
+If the caller wrote the change or requested the deployment, the decision is a self-approval. The server works this out; the client cannot set it. Under the standard policy the answer is `403 self_approval_not_allowed`. Under a demonstration policy the response, timeline and export contain:
+
+```json
+{
+  "decision": "approve",
+  "self_approval": true,
+  "separation_of_duties": false,
+  "policy": "demonstration@1"
+}
+```
+
+### Decide on recovery
+
+```http
+POST /api/v1/incidents/91ab.../recovery-decisions
+
+{
+  "decision": "fix_forward",
+  "reason": "The rollback target has a critical OpenSSL finding; the fix is in review"
+}
+```
+
+`older_safe_version` also needs `target_deployment_id`. Recording a decision does not deploy anything. The release manager then requests the rollback or releases the fix, and the normal gates apply. There is no request that overrides a blocked rollback.
+
 ## 5. GitHub webhook contract
 
 Subscribed events: `workflow_run`, `workflow_job` and `pull_request` from the `opsee-reader` App; `push` from the `opsee-deployer` App, which is installed only on the GitOps repository; and `ping` from both. Each App has its own webhook secret.
@@ -192,7 +226,7 @@ Headers: `X-Opsee-Event-Id`, `X-Opsee-Timestamp`, and `X-Opsee-Signature` (HMAC-
 | `pipeline.failed` | A release-branch run fails | Failed pipeline |
 | `release.blocked` | Policy denies a release | Release notifications |
 | `deployment.succeeded`, `deployment.failed` | A deployment ends | Deployment report |
-| `incident.opened`, `incident.resolved` | An incident changes | Incident escalation |
+| `incident.opened`, `incident.resolved` | An incident changes. A blocked rollback includes `reason_code` and `action_required: recovery_decision` | Incident escalation |
 
 Reminders are the one flow n8n starts itself: a schedule calls `GET /approvals?status=pending` and sends messages.
 
@@ -221,7 +255,7 @@ The `type` value is an identifier, not a page that exists. The final domain is c
 | `401` | `not_authenticated`, `invalid_signature` |
 | `403` | `role_required`, `user_session_required`, `self_approval_not_allowed`, `csrf_failed` |
 | `404` | `not_found` (also used when the caller may not know that the item exists) |
-| `409` | `illegal_transition`, `deployment_in_progress`, `approval_stale`, `approval_closed`, `version_conflict` |
+| `409` | `illegal_transition`, `deployment_in_progress`, `approval_stale`, `approval_closed`, `version_conflict`, `rollback_blocked`, `recovery_decision_required` |
 | `413` | `body_too_large` |
 | `422` | `validation_failed`, `policy_invalid`, `idempotency_key_reused`, `promotion_order` |
 | `429` | `rate_limited`, with `Retry-After` |
