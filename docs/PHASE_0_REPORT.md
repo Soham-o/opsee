@@ -1,6 +1,6 @@
 # OP.see: Phase 0 Final Review Report
 
-Date: 2026-12-30. Status: **documentation complete; laptop check outstanding; waiting for the owner's acceptance.** Phase 1 has not started and is not authorised.
+Date: 2026-12-30. Status: **closed.** The owner directed work to continue to the next phase and supplied the laptop results on 2026-12-30. The text below is the report as reviewed; later results are in [PHASE_1_REPORT.md](PHASE_1_REPORT.md) and section 4.4 of the [infrastructure document](INFRASTRUCTURE_AND_HOSTING.md).
 
 ## 1. Summary
 

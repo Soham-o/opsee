@@ -1,0 +1,23 @@
+name: CI
+
+# OWNER and the all-zero commit are placeholders. They are replaced when the repositories are
+# created: the real commit of opsee-workflows does not exist before then.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  release-build:
+    uses: OWNER/opsee-workflows/.github/workflows/release-build.yml@0000000000000000000000000000000000000000
+    permissions:
+      contents: read
+      packages: write # used only by the publish job, which pull requests never reach
+    with:
+      service: orders

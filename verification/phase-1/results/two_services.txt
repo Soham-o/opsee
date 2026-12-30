@@ -1,0 +1,20 @@
+payments is down
+  pass  order fails clearly 
+  pass  orders itself stays ready 
+payments answers normally
+  pass  the lost order is completed 
+  pass  29 synthetic orders are confirmed 
+  pass  amounts agree on both sides 
+  pass  a large order is declined 
+  pass  one correlation ID appears in the other service's log 
+payments runs with FAULT_MODE=errors
+  pass  its health check still says ok 
+  pass  order fails clearly (status_500) 
+  pass  within the timeout 
+payments runs with FAULT_MODE=slow
+  pass  its health check still says ok 
+  pass  order fails clearly (timeout) 
+  pass  within the timeout 
+payments runs with FAULT_MODE=unhealthy
+  pass  readiness fails 
+RESULT passed=14 failed=0

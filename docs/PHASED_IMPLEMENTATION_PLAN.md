@@ -4,7 +4,7 @@ Status: Phase 0, revised after owner review. Progress is tracked in [PROGRESS.md
 
 ## 1. How phases work
 
-- A phase starts only after the owner has reviewed the previous one and explicitly authorised the next. **Phase 1 is not authorised yet.**
+- A phase starts only after the owner has reviewed the previous one and explicitly authorised the next. Phase 1 was authorised on 2026-12-30 as local work only. Creating repositories, pushing and publishing still need separate approval.
 - Every phase ends with something that can be demonstrated on its own.
 - **Common definition of done:** tests pass in CI; documents are updated; no secrets are in Git; memory use is measured and recorded; limitations are written down; the demonstration was run from a clean checkout.
 - Effort is a relative size (S, M, L), not a date.
@@ -28,6 +28,8 @@ Phases 4 and 5 depend only on Phase 3. The default is numeric order, but they ca
 ## 2. Phase 1: Demo applications and CI (M)
 
 **Goal:** two real services whose images are built, tested and published by digest.
+
+**Status:** see [PHASE_1_REPORT.md](PHASE_1_REPORT.md). Until the repositories exist, each one is prepared in its own folder under `repos/`.
 
 | Task | Detail |
 |---|---|
@@ -102,6 +104,7 @@ This is the largest phase. Each step from 3a to 3f is reviewed separately.
 | Task | Detail |
 |---|---|
 | 5.1 | **Entry test:** run k3d, Argo CD and demo applications; measure memory; decide k3d, kind or Codespaces |
+| 5.1a | Give `payments` and `orders` shared storage, or keep each at one replica. In-memory data and idempotency keys are not shared between replicas |
 | 5.2 | Helm chart and values for each environment |
 | 5.3 | Argo CD projects and applications; namespaces, quotas, network policies, admission policy |
 | 5.4 | Create `opsee-deployer` App (needs approval); GitOps writer with commit trailers |

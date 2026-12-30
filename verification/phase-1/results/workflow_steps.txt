@@ -1,0 +1,39 @@
+check-request
+  pass  known repository
+  pass  unlisted repository
+  pass  part of a listed name
+  pass  service of another repository
+  pass  shell code as service
+  pass  Dockerfile outside the repository
+  pass  absolute Dockerfile path
+check-pins
+  pass  payments as committed
+  pass  orders as committed
+  pass  workflow called by tag
+  pass  workflow called by branch
+  pass  short commit
+  pass  base image by tag
+  pass  extra stage from another image
+verify
+  pass  tested image
+  pass  missing hash
+  pass  image swapped after testing
+containers
+  base image: opsee-standin:py312
+  pass  payments: build
+  pass  payments: starts read-only, without capabilities, in 96 MB
+        memory: 35.2MiB / 96MiB
+  pass  payments: save
+  pass  payments: saved image passes the publish check
+  pass  payments: refused if it runs as root
+  pass  payments: refused if it starts unhealthy
+  pass  payments: refused if it ships with a test fault on
+  pass  orders: build
+  pass  orders: starts read-only, without capabilities, in 96 MB
+        memory: 38.25MiB / 96MiB
+  pass  orders: save
+  pass  orders: saved image passes the publish check
+  pass  orders: refused if it runs as root
+  pass  orders: refused if it starts unhealthy
+  pass  orders: refused if it ships with a test fault on
+RESULT passed=31 failed=0 skipped=0

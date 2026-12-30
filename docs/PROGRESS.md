@@ -1,6 +1,6 @@
 # OP.see: Progress
 
-Last updated: 2026-12-30. Current phase: **0, revised after owner review. Phase 1 is not authorised.**
+Last updated: 2026-12-30. Current phase: **1, code complete; waiting for repositories to run in CI.**
 
 ## Phase 0: Architecture and infrastructure planning
 
@@ -15,13 +15,28 @@ Last updated: 2026-12-30. Current phase: **0, revised after owner review. Phase 
 - [x] Correction 3: rollback policy consistent across documents, checked by script
 - [x] Correction 4: test scripts, commands and results stored in `verification/phase-0`
 - [x] Correction 5: reusable workflow trust model checked against documentation and tightened
-- [ ] Laptop readiness results recorded (**waiting for the owner to run the commands**)
-- [ ] **Phase 0 accepted by the project owner**
-- [ ] **Phase 1 authorised by the project owner**
+- [x] Laptop readiness results recorded; Docker engine version still open
+- [x] Phase 0 closed: the owner directed work to continue
+- [x] Phase 1 authorised as local work only
+
+## Phase 1: Demo applications and CI
+
+- [x] 1.1 Laptop readiness
+- [ ] 1.2 Publication gate, then five public repositories (**needs approval**)
+- [x] 1.3 `payments`
+- [x] 1.4 `orders`, with timeout and clear failure
+- [x] 1.4a Synthetic data generator
+- [x] 1.5 Fault switch
+- [x] 1.6 Dockerfiles; tested with a stand-in base image
+- [ ] 1.6 First build with the real pinned base image (CI)
+- [x] 1.7 Reusable workflow written; its shell steps tested
+- [ ] 1.7 First real run, and an image published by digest (CI, **needs approval**)
+- [x] 1.8 Workflows linted
+- [ ] 1.8 Branch protection (needs repositories)
+- [ ] **Phase 1 accepted by the project owner**
 
 ## Later phases
 
-- [ ] Phase 1: Demo applications and CI
 - [ ] Phase 2: Security and artifact evidence
 - [ ] Phase 3: Release control plane
 - [ ] Phase 4: n8n automation
@@ -36,3 +51,4 @@ Last updated: 2026-12-30. Current phase: **0, revised after owner review. Phase 
 |---|---|
 | 2026-12-30 | Phase 0 documents written and checked (tag `phase-0-initial`) |
 | 2026-12-30 | Owner decisions and corrections applied (branch `phase-0-owner-review`). Local Git repository only; nothing pushed, created or published |
+| 2026-12-30 | Laptop results recorded. Phase 1 code written and tested in a cloud workspace (branch `phase-1-demo-apps`). Nothing pushed or published |

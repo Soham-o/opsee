@@ -200,11 +200,24 @@ Everything else in the brief is kept.
 
 **Status.** Checked against documentation. The live test with forged cases is task 2.5.
 
+### ADR-016: Choices made while building Phase 1
+
+**Dependencies wait seven days.** Lock files contain hashes and ignore releases less than a week old, because malicious releases are usually found within days. The first lock attempt had picked a FastAPI version published the same day.
+
+**`httpx2` instead of `httpx`.** Starlette's test client now asks for it. It is published by Pydantic from its own repository with signed provenance, which was checked before use.
+
+**Build once, publish the tested image.** The workflow builds an image, starts it under Kubernetes-like restrictions, saves it, and publishes that same file after checking its hash. The job that runs application code cannot write; the job that can write runs no application code.
+
+**An unclear payment is "unknown", not "failed".** `orders` saves the order before paying and uses the order ID as the idempotency key, so a retry is safe.
+
+**Copied `runtime.py`.** The two services share 270 lines of operational code by copying it, and a check keeps the copies equal. A shared package would need publishing and versioning for two small demos.
+
 ## 4. Known limitations
 
 | Limitation | Effect |
 |---|---|
 | Single node, no high availability | OP.see stops when the laptop stops; it resumes through reconciliation |
+| Demo services keep data in memory | Lost on restart; run one replica of each until task 5.1a |
 | Public repositories only | Code, workflow logs and CI reports are visible to everyone |
 | Trust in GitHub | A GitHub compromise defeats attestations and sign-in |
 | n8n is source-available, not open source | Its licence allows internal use but restricts reselling it as a service |

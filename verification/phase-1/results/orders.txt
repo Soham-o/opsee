@@ -1,0 +1,18 @@
+11 files already formatted
+All checks passed!
+Success: no issues found in 10 source files
+.........................................                                [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.3-final-0 ________________
+
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+src/orders/__init__.py              0      0      0      0   100%
+src/orders/app.py                  67      0      4      0   100%
+src/orders/domain.py               48      0      2      0   100%
+src/orders/payments_client.py      41      0      4      0   100%
+src/orders/runtime.py             158      2     26      2    98%   159, 218
+---------------------------------------------------------------------------
+TOTAL                             314      2     36      2    99%
+Required test coverage of 95.0% reached. Total coverage: 98.86%
+41 passed in 1.90s

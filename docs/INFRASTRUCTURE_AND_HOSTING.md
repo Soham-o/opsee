@@ -126,6 +126,8 @@ The k3d cluster joins the same Docker network as Compose, so OP.see can reach Ar
 
 These are **limits we will set, not measurements**. Each phase measures real use and updates the table.
 
+**Measured in Phase 1:** each demo service uses 35 to 38 MB when idle, against its 96 MB limit (cloud workspace, stand-in base image, no load).
+
 | Component | Limit (MB) |
 |---|--:|
 | PostgreSQL | 384 |
@@ -174,7 +176,7 @@ Have at least 60 GB free before Phase 1. WSL's virtual disk grows but does not s
 
 ### 4.4 Laptop readiness check
 
-**Status: pending.** Remote access to read these values was declined on 2026-12-30, so the owner runs the commands and shares the output. They only read information. Docker Desktop should be running first.
+**Status: done, with one open value.** The owner ran these commands on 2026-12-30. They only read information.
 
 ```powershell
 wsl --version
@@ -188,20 +190,26 @@ Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNum
 
 Compared with the first version of this section, `docker compose version`, the Windows build and total memory were added, because the check needs them.
 
-| Item | Needed | Result |
-|---|---|---|
-| Windows version | Supported by current Docker Desktop: Windows 11 23H2 (build 22631) or later, or Windows 10 22H2 | Pending |
-| WSL version | 2.1.5 or later | Installed; version pending |
-| WSL distribution | One Linux distribution on version 2 | Pending |
-| Docker Desktop | Installed | Installed; version pending |
-| Docker Engine | Responds | Pending |
-| Docker Compose | v2 or later | Pending |
-| Git | Installed | Installed; version pending |
-| Free disk space | 60 GB | Pending |
-| Total memory | 16 GB | Pending |
-| Free memory | 8 GB before starting the Phase 5 or 6 working modes | Pending |
+| Item | Needed | Result | Verdict |
+|---|---|---|---|
+| Processor | Not set | 18 logical processors, idle | Good |
+| Windows version | Windows 11 build 22631 or later | Windows 11, newer than required | Good |
+| WSL version | 2.1.5 or later | 2.4 | Good |
+| WSL distribution | One Linux distribution on version 2 | Ubuntu, version 2, stopped | Good |
+| Docker Desktop and Engine | Engine responds | Installed, **not running**, so the engine version is unknown | Open; not needed on the laptop in Phase 1 |
+| Docker Compose | v2 or later | v5 | Good |
+| Git | Installed | 2.51 | Good |
+| Free disk space | 60 GB | 140 GB free of 476 GB | Good |
+| Total memory | 16 GB | 15.5 GB usable | Good |
+| Free memory | 8 GB before the Phase 5 or 6 working modes | **4.1 GB** with Docker and WSL stopped | **Too low for Phase 5** |
 
-"Installed" comes from the names of installed applications, which were visible before access was declined. Requirements for Windows and WSL are from the [Docker install guide](https://docs.docker.com/desktop/setup/install/windows-install.md), checked 2026-12-30.
+The disk is about 476 GB, not the 256 GB in the original brief.
+
+**What the memory result means.** The Phase 3 mode (1.8 GB) fits. The daily Phase 5 mode (4.5 GB) does not fit in 4.1 GB, even before Docker's own use. Before Phase 5, either close enough programs to have 8 GB free, or run Kubernetes in Codespaces, which is the fallback. Task 5.1 decides with real measurements.
+
+**Owner's limits for the laptop (2026-12-30).** Work stays inside `opsee/`. Only Git, editing and single lightweight checks run there. Image builds, several services at once, databases and full test runs go to CI or a cloud workspace.
+
+**Where the repository is.** In a Windows folder, so that the folder can be shared with the assistant. This replaces the earlier advice to keep it inside WSL: file access from WSL is slower there, which does not matter while builds run elsewhere. `Projects` appears to be a Git repository itself. Do not run `git add` for `opsee` from there.
 
 **If something is missing:** nothing is installed or changed without approval. A shortfall is recorded here with the options.
 
