@@ -4,6 +4,7 @@
 Connection: standard PGHOST / PGPORT / PGUSER / PGPASSWORD variables, as a superuser.
 The database `opsee_check` is dropped and recreated. Exit code 1 if any probe misbehaves.
 """
+
 import pathlib, re, sys, uuid
 import psycopg
 
@@ -78,7 +79,9 @@ def probes():
     f = lambda q, **k: q.format(**n, **k)
     std = '{{"release_policy": {{"allow_self_approval": false}}}}'
     demo = '{{"demonstration": true, "release_policy": {{"allow_self_approval": true}}}}'
-    run(f("""
+    run(
+        f(
+            """
     INSERT INTO teams(id,slug,name) VALUES ('{team}','core','Core');
     INSERT INTO users(id,github_user_id,github_login,is_platform_admin) VALUES
       ('{author}',1,'synthetic-author',false),('{manager}',2,'synthetic-manager',false),
@@ -90,8 +93,12 @@ def probes():
       ('{svc2}','payments','{team}',10,'o/payments','ghcr.io/o/payments','python','w');
     INSERT INTO environments VALUES ('{staging}','staging',2,false),('{prod}','prod-sim',3,true);
     INSERT INTO policy_versions(id,name,version,content_sha256,document,created_by) VALUES
-      ('{polstd}','standard',1,repeat('a',64),'""" + std + """','{admin}'),
-      ('{poldemo}','demo',1,repeat('b',64),'""" + demo + """','{admin}');
+      ('{polstd}','standard',1,repeat('a',64),'"""
+            + std
+            + """','{admin}'),
+      ('{poldemo}','demo',1,repeat('b',64),'"""
+            + demo
+            + """','{admin}');
     INSERT INTO service_environments VALUES
       ('{svc}','{staging}','{polstd}','p1','app1','http://x',false),('{svc}','{prod}','{polstd}','p2','app2','http://x',false),
       ('{svc2}','{prod}','{polstd}','p3','app3','http://x',false);
@@ -106,7 +113,9 @@ def probes():
       ('{r1}','{svc}','{a1}',1,1),('{r2}','{svc}','{a2}',2,1),('{r3}','{svc}','{a3}',3,1),('{s1}','{svc2}','{b1}',1,1);
     INSERT INTO audit_events(actor_type,actor_id,action,entity_type,entity_id,correlation_id)
       SELECT 'system','x','t','release',gen_random_uuid(),gen_random_uuid() FROM generate_series(1,5);
-    """))
+    """
+        )
+    )
 
     def verdict(rel, env, gate="deploy", outcome="allow", pol="polstd"):
         eid = str(uuid.uuid4())
@@ -141,14 +150,22 @@ def probes():
     section("States and approvals")
     d1 = n["d1"]
     refused("release jumps to released", f("UPDATE releases SET status='released' WHERE id='{r1}'"))
-    refused("insert release already released", f("INSERT INTO releases(service_id,artifact_id,number,author_github_id,status) VALUES ('{svc}','{a1}',9,1,'released')"))
+    refused(
+        "insert release already released",
+        f("INSERT INTO releases(service_id,artifact_id,number,author_github_id,status) VALUES ('{svc}','{a1}',9,1,'released')"),
+    )
     e1 = verdict("r1", "prod", outcome="require_approval")
     refused("insert deployment already queued", deploy_sql(d1, "r1", "a1", "prod", e1, status="queued"))
     allowed("create production deployment", deploy_sql(d1, "r1", "a1", "prod", e1, by=n["author"]))
     refused("second active deployment", deploy_sql(n["x1"], "r2", "a2", "prod"), why="one_active_deployment_idx")
     refused("queue with no approval request", st(d1, "queued"))
     allowed("move to awaiting_approval", st(d1, "awaiting_approval"))
-    refused("approval that starts approved", request(n["rq1"], d1, "a1", e1).replace("expires_at)", "expires_at,status,resolved_at)").replace("interval '1 day')", "interval '1 day','approved',now())"))
+    refused(
+        "approval that starts approved",
+        request(n["rq1"], d1, "a1", e1)
+        .replace("expires_at)", "expires_at,status,resolved_at)")
+        .replace("interval '1 day')", "interval '1 day','approved',now())"),
+    )
     refused("production approval asked of the wrong role", request(n["rq1"], d1, "a1", e1, role="viewer"))
     refused("approval for a different artifact", request(n["rq1"], d1, "a2", e1), why="foreign key")
     allowed("raise approval request", request(n["rq1"], d1, "a1", e1))
@@ -165,7 +182,9 @@ def probes():
     allowed("queue after approval", st(d1, "queued"))
     allowed("start committing", st(d1, "committing"))
     refused("syncing without a commit SHA", st(d1, "syncing"))
-    run(st(d1, "syncing", ",gitops_commit=repeat('c',40)")); run(st(d1, "verifying")); run(st(d1, "succeeded"))
+    run(st(d1, "syncing", ",gitops_commit=repeat('c',40)"))
+    run(st(d1, "verifying"))
+    run(st(d1, "succeeded"))
 
     section("Verdicts belong to one gate and environment")
     x = str(uuid.uuid4())
@@ -180,30 +199,46 @@ def probes():
     run(st(x, "cancelled"))
 
     section("Rollback targets")
-    sid, bid = str(uuid.uuid4()), str(uuid.uuid4())   # staging success; other service in production
-    run(deploy_sql(sid, "r1", "a1", "staging", verdict("r1", "staging"))); run(st(sid, "queued")); finish(sid, "succeeded")
+    sid, bid = str(uuid.uuid4()), str(uuid.uuid4())  # staging success; other service in production
+    run(deploy_sql(sid, "r1", "a1", "staging", verdict("r1", "staging")))
+    run(st(sid, "queued"))
+    finish(sid, "succeeded")
     d2 = n["d2"]
     refused("target from another environment", deploy_sql(d2, "r2", "a2", "prod", target=sid), why="rollback_target_id")
     eb, rq = verdict("s1", "prod", outcome="require_approval"), str(uuid.uuid4())
-    run(deploy_sql(bid, "s1", "b1", "prod", eb, svc="svc2")); run(request(rq, bid, "b1", eb))
-    run(decide(rq, "manager")); run(close(rq)); run(st(bid, "queued")); finish(bid, "succeeded")
+    run(deploy_sql(bid, "s1", "b1", "prod", eb, svc="svc2"))
+    run(request(rq, bid, "b1", eb))
+    run(decide(rq, "manager"))
+    run(close(rq))
+    run(st(bid, "queued"))
+    finish(bid, "succeeded")
     refused("target from another service", deploy_sql(d2, "r2", "a2", "prod", target=bid), why="rollback_target_id")
     refused("target that was cancelled, never succeeded", deploy_sql(d2, "r3", "a3", "prod", target=x), why="never succeeded")
     refused("target with the same artifact", deploy_sql(d2, "r1", "a1", "prod", target=d1), why="same artifact")
     e2 = verdict("r2", "prod", outcome="require_approval", pol="poldemo")
     allowed("promotion with a valid known-good target", deploy_sql(d2, "r2", "a2", "prod", e2, target=d1, by=n["author"]))
-    run(st(d2, "awaiting_approval")); run(request(n["rq2"], d2, "a2", e2))
-    refused("change the target after policy has run", f"UPDATE deployments SET rollback_target_id=NULL WHERE id='{d2}'", why="fixed once")
+    run(st(d2, "awaiting_approval"))
+    run(request(n["rq2"], d2, "a2", e2))
+    refused(
+        "change the target after policy has run",
+        f"UPDATE deployments SET rollback_target_id=NULL WHERE id='{d2}'",
+        why="fixed once",
+    )
     allowed("self-approval under a demonstration policy", decide(n["rq2"], "author", claim="false"))
     with connect() as c:
         flag = c.execute(f"SELECT self_approval FROM approval_decisions WHERE approval_request_id='{n['rq2']}'").fetchone()[0]
     expect("self-approval is flagged although the caller sent false", flag is True)
-    run(close(n["rq2"])); run(st(d2, "queued")); finish(d2, "failed")
+    run(close(n["rq2"]))
+    run(st(d2, "queued"))
+    finish(d2, "failed")
 
     section("Rollback and critical vulnerabilities")
     rb = str(uuid.uuid4())
     refused("rollback without a target", deploy_sql(rb, "r1", "a1", "prod", kind="rollback", of=d2))
-    refused("rollback that deploys something other than its target", deploy_sql(rb, "r3", "a3", "prod", kind="rollback", of=d2, target=d1))
+    refused(
+        "rollback that deploys something other than its target",
+        deploy_sql(rb, "r3", "a3", "prod", kind="rollback", of=d2, target=d1),
+    )
     er = verdict("r1", "prod", "rollback")
     allowed("automatic rollback to the approved target", deploy_sql(rb, "r1", "a1", "prod", er, kind="rollback", of=d2, target=d1))
     refused("queue rollback when the target was never scanned", st(rb, "queued"), why="vulnerability scan")
@@ -217,10 +252,19 @@ def probes():
     allowed("open critical incident with a reason", base + "'critical','x','critical_vulnerability')")
     resolve = f"UPDATE incidents SET resolved_at=now(),resolution='done' WHERE id='{inc}'"
     refused("close it with no recovery decision", resolve, why="recovery decision")
-    refused("downgrade it to avoid the decision", f"UPDATE incidents SET kind='deployment_failed',reason_code=NULL,severity='low' WHERE id='{inc}'")
-    rec = lambda who, dec, tgt="NULL": f"INSERT INTO recovery_decisions(incident_id,decision,target_deployment_id,decided_by,reason) VALUES ('{inc}','{dec}',{tgt},'{n[who]}','reviewed with the team')"
+    refused(
+        "downgrade it to avoid the decision",
+        f"UPDATE incidents SET kind='deployment_failed',reason_code=NULL,severity='low' WHERE id='{inc}'",
+    )
+    rec = lambda who, dec, tgt="NULL": (
+        f"INSERT INTO recovery_decisions(incident_id,decision,target_deployment_id,decided_by,reason) VALUES ('{inc}','{dec}',{tgt},'{n[who]}','reviewed with the team')"
+    )
     refused("recovery decision by a platform administrator without a team role", rec("admin", "fix_forward"))
-    refused("recovery target from another environment", rec("manager", "older_safe_version", f"'{sid}'"), why="never succeeded for this service")
+    refused(
+        "recovery target from another environment",
+        rec("manager", "older_safe_version", f"'{sid}'"),
+        why="never succeeded for this service",
+    )
     allowed("decide to hold while investigating", rec("manager", "hold"))
     refused("close it while on hold", resolve, why="recovery decision")
     allowed("decide to fix forward", rec("manager", "fix_forward"))
@@ -230,17 +274,32 @@ def probes():
     run(deploy_sql(rb2, "r1", "a1", "prod", verdict("r1", "prod", "rollback"), kind="rollback", of=d2, target=d1))
     allowed("queue rollback once a newer scan is clean", st(rb2, "queued"))
     finish(rb2, "succeeded")
-    refused("automatic rollback to a target nobody approved", deploy_sql(str(uuid.uuid4()), "r1", "a1", "prod", kind="rollback", of=d2, target=rb2), why="shown at approval")
+    refused(
+        "automatic rollback to a target nobody approved",
+        deploy_sql(str(uuid.uuid4()), "r1", "a1", "prod", kind="rollback", of=d2, target=rb2),
+        why="shown at approval",
+    )
 
     section("Records and permissions")
-    refused("trust a workflow by tag instead of commit", f("INSERT INTO trusted_workflow_versions(workflow_path,commit_sha,approved_by) VALUES ('w','v1','{admin}')"), why="commit_sha")
-    refused("duplicate digest", "INSERT INTO artifacts(service_id,pipeline_run_id,image_repository,digest,source_sha) SELECT service_id,pipeline_run_id,image_repository,digest,source_sha FROM artifacts")
+    refused(
+        "trust a workflow by tag instead of commit",
+        f("INSERT INTO trusted_workflow_versions(workflow_path,commit_sha,approved_by) VALUES ('w','v1','{admin}')"),
+        why="commit_sha",
+    )
+    refused(
+        "duplicate digest",
+        "INSERT INTO artifacts(service_id,pipeline_run_id,image_repository,digest,source_sha) SELECT service_id,pipeline_run_id,image_repository,digest,source_sha FROM artifacts",
+    )
     refused("edit an audit event", "UPDATE audit_events SET action='z' WHERE seq=2")
     refused("truncate the audit trail", "TRUNCATE audit_events")
     refused("application role edits audit", "UPDATE audit_events SET action='z'", "opsee_app")
     refused("application role adds a transition", "INSERT INTO release_transitions VALUES ('blocked','released')", "opsee_app")
     refused("application role edits evidence", "UPDATE evidence SET status='verified'", "opsee_app")
-    allowed("application role appends to audit", "INSERT INTO audit_events(actor_type,actor_id,action,entity_type,entity_id,correlation_id) VALUES ('system','x','t','release',gen_random_uuid(),gen_random_uuid())", "opsee_app")
+    allowed(
+        "application role appends to audit",
+        "INSERT INTO audit_events(actor_type,actor_id,action,entity_type,entity_id,correlation_id) VALUES ('system','x','t','release',gen_random_uuid(),gen_random_uuid())",
+        "opsee_app",
+    )
     tamper()
 
 

@@ -39,7 +39,9 @@ def service(name: str, port: int, **env: str) -> Iterator[subprocess.Popen[str]]
     process = subprocess.Popen(
         [sys.executable, "-m", name],
         env={**os.environ, "PYTHONPATH": str(ROOT / f"opsee-demo-{name}/src"), "PORT": str(port), **env},
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
     )
     try:
         for _ in range(100):
@@ -74,11 +76,16 @@ def main() -> None:
             settled = client.post(lost.json()["retry"])
             check("the lost order is completed", settled.json()["status"] == "confirmed", settled.text)
             made = [client.post("/orders", json=o, headers={"X-Correlation-ID": "live-1"}) for o in orders[1:]]
-            check("29 synthetic orders are confirmed", all(m.status_code == 201 and m.json()["status"] == "confirmed" for m in made))
+            check(
+                "29 synthetic orders are confirmed", all(m.status_code == 201 and m.json()["status"] == "confirmed" for m in made)
+            )
             real = httpx2.get(f"{pay_url}/payments/{made[0].json()['payment_id']}", trust_env=False).json()
             check("amounts agree on both sides", real["amount_minor"] == made[0].json()["total_minor"], real)
-            big = {"customer_ref": "SYNTHETIC-BIG", "currency": "INR",
-                   "lines": [{"sku": "DEMO-DESK", "quantity": 100, "unit_price_minor": 10_000}] * 2}
+            big = {
+                "customer_ref": "SYNTHETIC-BIG",
+                "currency": "INR",
+                "lines": [{"sku": "DEMO-DESK", "quantity": 100, "unit_price_minor": 10_000}] * 2,
+            }
             check("a large order is declined", client.post("/orders", json=big).json()["status"] == "payment_declined")
         log = payments.stdout.read() if payments.stdout else ""
         check("one correlation ID appears in the other service's log", '"correlation_id": "live-1"' in log)

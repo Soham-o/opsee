@@ -52,7 +52,9 @@ ignore = ["E501", "S603", "S607", "B008", "RUF001", "RUF002"] # SQL lines; fixed
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
+"automation/*" = ["E501", "S603"]
 "verification/e2e/*" = ["E501", "E402", "S101", "S108", "S310", "S603", "S607", "S311"]
+"verification/phase-4/*" = ["E501", "S"]
 
 [tool.mypy]
 plugins = ["pydantic.mypy"]

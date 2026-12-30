@@ -1,0 +1,84 @@
+{
+  "id": "opseeRelNotes001",
+  "name": "OP.see: release notifications",
+  "active": false,
+  "nodes": [
+    {
+      "id": "7f42c5f4-9a27-5b48-974e-51f0832f1b51",
+      "name": "Event",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "74fe6b69-7721-5029-8858-280328cd6cf2",
+      "name": "Write message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const h = (v) => String(v ?? 'unknown').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').slice(0, 500);\nconst e = $input.first().json.event, d = e.data, what = `${h(d.service)}${d.release_number ? ' ' + h(d.release_number) : ''}${d.environment ? ' in ' + h(d.environment) : ''}`;\nconst own = d.self_approval ? '\\nThis was a self-approval: the same person wrote or requested the change.' : '';\nconst text = {\n  'approval.decided': `<b>${d.decision === 'approve' ? 'Approved' : 'Rejected'}: ${what}</b>\\n${h(d.approval_kind).replaceAll('_', ' ')}${own}`,\n  'approval.expired': `<b>Expired: ${what}</b>\\nNobody decided in time, so it will not be deployed.`,\n  'release.blocked': `<b>Blocked: ${what}</b>\\nRules: ${h((d.rules ?? []).join(', ')).replaceAll('_', ' ')}. Details are in OP.see.`,\n}[e.type];\nreturn [{ json: { text } }];"
+      }
+    },
+    {
+      "id": "58475481-25e8-5f5d-8c38-7855b0fe0ad9",
+      "name": "Send",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "opseeSendMsg0001"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Event": {
+      "main": [
+        [
+          {
+            "node": "Write message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write message": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "executionTimeout": 60
+  },
+  "pinData": {}
+}

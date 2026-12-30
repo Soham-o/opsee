@@ -84,9 +84,18 @@ def main() -> None:
         config = pathlib.Path(tmp) / ".secretlintrc.json"
         config.write_text(json.dumps({"rules": [{"id": "@secretlint/secretlint-rule-preset-recommend"}]}))
         result = subprocess.run(
-            [str(HERE / "node_modules/.bin/secretlint"), "--secretlintrc", str(config), "--format", "json",
-             "--no-gitignore", f"{tmp}/**/*"],
-            cwd=HERE, capture_output=True, text=True,
+            [
+                str(HERE / "node_modules/.bin/secretlint"),
+                "--secretlintrc",
+                str(config),
+                "--format",
+                "json",
+                "--no-gitignore",
+                f"{tmp}/**/*",
+            ],
+            cwd=HERE,
+            capture_output=True,
+            text=True,
         )
         if result.returncode not in (0, 1) or not result.stdout.strip().startswith("["):
             sys.exit(f"secretlint did not run: exit {result.returncode}\n{result.stdout}{result.stderr}")

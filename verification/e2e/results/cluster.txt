@@ -1,0 +1,6 @@
+# Real cluster, 2026-12-30 18:15 UTC: k3s v1.37.3, Argo CD v3.6.6, Prometheus 3.16.0, PostgreSQL 16
+recovered after 159 s
+recovery took 20 s
+found after 27 s
+{"production_deployments": 5, "failed_changes": 2, "median_lead_time_seconds": 57.255141, "median_recovery_seconds": 44.0848625, "recoveries": 2, "self_approvals": 0, "period_days": 30, "deployments_per_week": 1.17, "change_failure_rate": 0.4}
+18 passed in 630.88s (0:10:30)

@@ -1,0 +1,151 @@
+{
+  "id": "opseeReminder001",
+  "name": "OP.see: approval reminders",
+  "active": false,
+  "nodes": [
+    {
+      "id": "911fbb1b-575a-5792-a5d6-2ae39bcd494d",
+      "name": "Every two hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6e81ca2c-154e-52fc-b803-737f15e5961f",
+      "name": "Ask OP.see",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "url": "__OPSEE_URL__/api/v1/approvals?status=pending&limit=200",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "opsee-token",
+          "name": "OP.see token"
+        }
+      }
+    },
+    {
+      "id": "56d9617a-d3dd-5bf3-bd0e-0c4c36bc549c",
+      "name": "Older than an hour",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const h = (v) => String(v ?? 'unknown').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').slice(0, 500);\nconst hour = 3600 * 1000;\nconst waiting = $input.first().json.items.filter((a) => Date.now() - Date.parse(a.requested_at) > hour);\nif (!waiting.length) return [];\nconst lines = waiting.map((a) => `${h(a.service)} ${h(a.release_number)} to ${h(a.environment)}: ${h(a.kind).replaceAll('_', ' ')}, open until ${h(a.expires_at).slice(0, 16).replace('T', ' ')} UTC`);\nreturn [{ json: { text: `<b>${waiting.length} approval${waiting.length > 1 ? 's are' : ' is'} still waiting</b>\\n${lines.slice(0, 20).join('\\n')}\\n__PUBLIC_URL__/approvals` } }];"
+      }
+    },
+    {
+      "id": "58475481-25e8-5f5d-8c38-7855b0fe0ad9",
+      "name": "Send",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "opseeSendMsg0001"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "94fc082a-fff1-5e82-a346-ac9deb56a04d",
+      "name": "Try it now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Every two hours": {
+      "main": [
+        [
+          {
+            "node": "Ask OP.see",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Try it now": {
+      "main": [
+        [
+          {
+            "node": "Ask OP.see",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask OP.see": {
+      "main": [
+        [
+          {
+            "node": "Older than an hour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Older than an hour": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "executionTimeout": 60
+  },
+  "pinData": {}
+}

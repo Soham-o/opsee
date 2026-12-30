@@ -3,6 +3,7 @@
 
 This is one of the two tools the publication gate asks for. It is not proof that nothing is there.
 """
+
 import collections, pathlib, subprocess, sys, tempfile
 from detect_secrets import SecretsCollection
 from detect_secrets.settings import default_settings

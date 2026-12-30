@@ -20,9 +20,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 REPOS = ROOT / "repos"
-WORKFLOW = yaml.safe_load(
-    (REPOS / "opsee-workflows/.github/workflows/release-build.yml").read_text(encoding="utf-8")
-)
+WORKFLOW = yaml.safe_load((REPOS / "opsee-workflows/.github/workflows/release-build.yml").read_text(encoding="utf-8"))
 STEPS = {s["id"]: s for job in WORKFLOW["jobs"].values() for s in job["steps"] if "id" in s}
 passed = failed = skipped = 0
 
@@ -32,7 +30,10 @@ def run(step: str, cwd: pathlib.Path, env: dict[str, str]) -> tuple[int, str]:
     script.write_text(STEPS[step]["run"], encoding="utf-8")
     result = subprocess.run(
         ["bash", "--noprofile", "--norc", "-euo", "pipefail", str(script)],
-        cwd=cwd, env={**os.environ, **env}, capture_output=True, text=True,
+        cwd=cwd,
+        env={**os.environ, **env},
+        capture_output=True,
+        text=True,
     )
     script.unlink()
     return result.returncode, result.stdout + result.stderr
@@ -51,8 +52,13 @@ def check(name: str, result: tuple[int, str], ok: bool, why: str = "") -> None:
 
 
 def request(**changes: str) -> dict[str, str]:
-    return {"SERVICE": "orders", "DOCKERFILE": "Dockerfile", "ALLOWED": "opsee-demo-orders opsee-demo-payments",
-            "REPOSITORY": "someone/opsee-demo-orders", **changes}
+    return {
+        "SERVICE": "orders",
+        "DOCKERFILE": "Dockerfile",
+        "ALLOWED": "opsee-demo-orders opsee-demo-payments",
+        "REPOSITORY": "someone/opsee-demo-orders",
+        **changes,
+    }
 
 
 def main() -> None:
@@ -64,7 +70,9 @@ def main() -> None:
     check("part of a listed name", run("check-request", tmp, request(REPOSITORY="x/opsee-demo")), False, "not on the list")
     check("service of another repository", run("check-request", tmp, request(SERVICE="payments")), False, "does not match")
     check("shell code as service", run("check-request", tmp, request(SERVICE="a; touch pwned")), False, "invalid service")
-    check("Dockerfile outside the repository", run("check-request", tmp, request(DOCKERFILE="a/../../x")), False, "invalid Dockerfile")
+    check(
+        "Dockerfile outside the repository", run("check-request", tmp, request(DOCKERFILE="a/../../x")), False, "invalid Dockerfile"
+    )
     check("absolute Dockerfile path", run("check-request", tmp, request(DOCKERFILE="/etc/passwd")), False, "invalid Dockerfile")
 
     print("check-pins")
@@ -87,7 +95,9 @@ def main() -> None:
     check("short commit", pins(ci, pin, "@1234567"), False, "not pinned")
     base = next(l for l in (REPOS / "opsee-demo-orders/Dockerfile").read_text().splitlines() if l.startswith("ARG BASE"))
     check("base image by tag", pins("Dockerfile", base, "ARG BASE_IMAGE=python:3.12-slim"), False, "base image")
-    check("extra stage from another image", pins("Dockerfile", "USER 10001", "from alpine:latest\nUSER 10001"), False, "every stage")
+    check(
+        "extra stage from another image", pins("Dockerfile", "USER 10001", "from alpine:latest\nUSER 10001"), False, "every stage"
+    )
 
     print("verify")
     image = tmp / "image.tar"
@@ -114,8 +124,14 @@ def containers() -> None:
     for service in ("payments", "orders"):
         repo = pathlib.Path(tempfile.mkdtemp()) / "repo"
         shutil.copytree(REPOS / f"opsee-demo-{service}", repo, ignore=shutil.ignore_patterns(".venv", ".*_cache"))
-        env = {"IMAGE": f"opsee-build:{service}", "SERVICE": service, "DOCKERFILE": "Dockerfile",
-               "SOURCE": "https://example.invalid/repo", "COMMIT": "a" * 40, "GITHUB_OUTPUT": str(repo / "out")}
+        env = {
+            "IMAGE": f"opsee-build:{service}",
+            "SERVICE": service,
+            "DOCKERFILE": "Dockerfile",
+            "SOURCE": "https://example.invalid/repo",
+            "COMMIT": "a" * 40,
+            "GITHUB_OUTPUT": str(repo / "out"),
+        }
         if stand_in:
             file = repo / "Dockerfile"
             lines = file.read_text().splitlines()
@@ -127,11 +143,19 @@ def containers() -> None:
         check(f"{service}: save", run("save", repo, env), True)
         recorded = (repo / "out").read_text().strip().removeprefix("sha256=")
         check(f"{service}: saved image passes the publish check", run("verify", repo, {"EXPECTED": recorded}), True)
-        for name, line, why in (("runs as root", "USER 0", "runs as"), ("starts unhealthy", "ENV FAULT_MODE=unhealthy", "503"),
-                                ("ships with a test fault on", "ENV FAULT_MODE=errors", "errors")):
+        for name, line, why in (
+            ("runs as root", "USER 0", "runs as"),
+            ("starts unhealthy", "ENV FAULT_MODE=unhealthy", "503"),
+            ("ships with a test fault on", "ENV FAULT_MODE=errors", "errors"),
+        ):
             bad = f"opsee-build:{service}-bad"
-            subprocess.run(["docker", "build", "-q", "-t", bad, "-"], input=f"FROM opsee-build:{service}\n{line}\n",
-                           text=True, check=True, capture_output=True)
+            subprocess.run(
+                ["docker", "build", "-q", "-t", bad, "-"],
+                input=f"FROM opsee-build:{service}\n{line}\n",
+                text=True,
+                check=True,
+                capture_output=True,
+            )
             check(f"{service}: refused if it {name}", run("smoke", repo, {**env, "IMAGE": bad}), False, why)
             subprocess.run(["docker", "rmi", "-f", bad], capture_output=True)
 
