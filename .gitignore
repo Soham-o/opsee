@@ -10,3 +10,8 @@ secrets/
 reports/
 node_modules/
 dashboard/dist/
+*.plan
+.terraform/
+*.tfstate*
+backups/
+config/setup.yaml

@@ -1,0 +1,14 @@
+# Read-only plan of the three live rulesets, 2026-12-30
+Plan: 3 to import, 0 to add, 0 to change, 0 to destroy.
+# The same with phase_2_checks = true
+                    context        = "release-build / Build and start image"
+                    context        = "release-build / Check request"
+                    context        = "release-build / Lint, types and tests"
+                  + context        = "release-build / Scan and policy"
+                    context        = "release-build / Build and start image"
+                    context        = "release-build / Check request"
+                    context        = "release-build / Lint, types and tests"
+                  + context        = "release-build / Scan and policy"
+                  + context        = "Lint and test"
+                  + context        = "Policy self-test"
+Plan: 3 to import, 0 to add, 3 to change, 0 to destroy.

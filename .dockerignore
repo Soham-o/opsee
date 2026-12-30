@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!src
+!dashboard
+dashboard/node_modules
+dashboard/dist
+!tools/checksums
+**/__pycache__

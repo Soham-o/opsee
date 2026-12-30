@@ -5,7 +5,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import logging
+import os
 import pathlib
+import signal
 import sys
 from typing import Any
 
@@ -19,6 +22,8 @@ from opsee.config import Settings, load
 from opsee.core import SYSTEM, Actor, audit
 from opsee.db import Conn, maybe, migrate, one
 from opsee.domain.policy import content_hash
+
+log = logging.getLogger("opsee.cli")
 
 
 def _owner(settings: Settings) -> Conn:
@@ -43,6 +48,10 @@ def do_migrate(settings: Settings) -> None:
                 "INSERT INTO environments (slug, rank, is_production) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
                 (slug, rank, production),
             )
+        password = settings.service_password.get_secret_value()
+        if password:
+            # API and worker sign in as this role, so not even a stolen connection can change the schema or history.
+            conn.execute(psycopg.sql.SQL("ALTER ROLE opsee_app LOGIN PASSWORD {}").format(psycopg.sql.Literal(password)))
     print(f"applied: {', '.join(applied) or 'nothing new'}")
 
 
@@ -67,7 +76,8 @@ def apply_setup(settings: Settings, path: pathlib.Path) -> None:
         actor = Actor("user", str(admin["id"]))
         for member in wanted.get("members", []):
             registry.set_member(conn, member["team"], member["github_id"], member["login"], member["roles"], True, actor)
-        for document in wanted.get("policies", []):
+        documents = [yaml.safe_load(p.read_text(encoding="utf-8")) for p in sorted((path.parent / "policies").glob("*.yaml"))]
+        for document in [*wanted.get("policies", []), *documents]:
             digest = content_hash(document)
             if not maybe(
                 conn, "SELECT 1 AS x FROM policy_versions WHERE name = %s AND content_sha256 = %s", document["name"], digest
@@ -127,8 +137,29 @@ def run_worker(settings: Settings, host: str, metrics_port: int, concurrency: in
     app = create_app(procrastinate.PsycopgConnector(conninfo=settings.database_url), lambda: ctx)
 
     async def work() -> None:
+        asked = asyncio.Event()
         async with app.open_async():
-            await app.run_worker_async(concurrency=concurrency, fetch_job_polling_interval=1.0, shutdown_graceful_timeout=20)
+            running = asyncio.create_task(app.run_worker_async(concurrency=concurrency, fetch_job_polling_interval=1.0,
+                                                               shutdown_graceful_timeout=20, install_signal_handlers=False))  # fmt: skip
+
+            def stop() -> None:
+                asked.set()
+                running.cancel()
+
+            for number in (signal.SIGTERM, signal.SIGINT):
+                asyncio.get_running_loop().add_signal_handler(number, stop)
+            try:
+                await running
+            except asyncio.CancelledError:
+                pass
+            except Exception:
+                log.exception("the worker failed")
+            if not asked.is_set():
+                # For example because the database is gone. Closing its connections could wait for ever, so end at once and
+                # visibly: the supervisor starts a new worker, every job can be repeated, and `rescue_stuck` finds lost ones.
+                log.error("the worker stopped by itself")
+                sys.stdout.flush()
+                os._exit(1)
 
     asyncio.run(work())
 

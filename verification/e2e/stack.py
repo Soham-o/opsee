@@ -114,6 +114,7 @@ class Person:
 class Stack:
     def __init__(self, folder: pathlib.Path, *, metrics: bool = False, n8n: tuple[str, str] | None = None, **settings: str) -> None:
         self.folder, self.processes, self.metrics = folder, {}, metrics
+        self.tracing = (TOOLS / "jaeger").exists()
         self.name = f"opsee_e2e_{os.getpid()}"
         self.url, self.github = "http://127.0.0.1:9180", "http://127.0.0.1:9300"
         self.number = int(time.time())
@@ -161,6 +162,9 @@ class Stack:
         self.start_argocd()
         if self.metrics:
             self.start_prometheus()
+        if self.tracing:
+            self.start("jaeger", str(TOOLS / "jaeger"))
+            self.settings["otlp_endpoint"] = "http://127.0.0.1:4318"
         self.start_opsee()
         return self
 

@@ -14,6 +14,7 @@ from opsee.db import Row
 from opsee.errors import TemporaryFailure
 from opsee.ports import Proof
 
+MAX_REPORT = 100 * 1024 * 1024  # a usual report is 1 to 5 MB
 ISSUER = "https://token.actions.githubusercontent.com"
 GITHUB = "https://github.com/"
 PROVENANCE = "https://slsa.dev/provenance/v1"
@@ -170,6 +171,8 @@ class Trivy:
                         "--image-src", "remote", f"{image}@{digest}"], self._timeout, env)  # fmt: skip
             if run.returncode != 0:
                 raise TemporaryFailure(f"trivy failed: {run.stderr.strip()[-200:]}")
+            if os.path.getsize(target) > MAX_REPORT:
+                raise TemporaryFailure("the scan report is unreasonably large")
             with open(target, "rb") as file:
                 raw = file.read()
         report = json.loads(raw)

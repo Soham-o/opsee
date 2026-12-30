@@ -1,0 +1,42 @@
+name: CI
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions: {}
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  control-plane:
+    name: Control plane
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: { contents: read }
+    services:
+      postgres:
+        image: postgres:16.16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+        env: { POSTGRES_HOST_AUTH_METHOD: trust } # a throwaway database that only this job can reach
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env: { PGHOST: 127.0.0.1, PGUSER: postgres }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - run: "pip install --require-hashes --only-binary :all: -r requirements-dev.txt"
+      - run: ruff format --check src tests tools automation observability infra && ruff check src tests tools automation observability infra
+      - run: mypy
+      - name: Build the dashboard
+        working-directory: dashboard
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm test && npm run build
+      - run: pytest --cov=opsee --cov-branch --cov-fail-under=80
+        env: { PYTHONPATH: src, TEST_CHROMIUM: /usr/bin/google-chrome }
+  image:
+    name: Container image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: docker build -t opsee:ci .
+      - run: docker run --rm --read-only --tmpfs /tmp --cap-drop ALL --network none opsee:ci --help

@@ -34,7 +34,7 @@ def build(settings: Settings, *, size: int = 10) -> Context:
         scanner=Trivy(settings.trivy_command, settings.trivy_cache),
         gitops=GitHubGitOps(deployer, settings.gitops_repository, settings.gitops_branch),
         argo=ArgoCd(Http(settings.argocd_url), settings.argocd_token.get_secret_value()),
-        health=HealthProbe(settings.allow_private_health),
+        health=HealthProbe(settings.allow_private_health, hosts=[h for h in settings.health_hosts.split(",") if h]),
         metrics=Prometheus(Http(settings.prometheus_url)) if settings.prometheus_url else NoMetrics(),
         notifier=N8n(Http(settings.n8n_url), "/webhook/opsee", settings.n8n_event_secret.get_secret_value())
         if settings.n8n_url

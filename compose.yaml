@@ -1,0 +1,156 @@
+# OP.see on one computer. Everything listens on 127.0.0.1 only.
+#   docker compose up -d                                          core: database, API, worker
+#   docker compose --profile automation --profile monitoring up   with n8n, Grafana and Jaeger
+name: opsee
+
+x-opsee: &opsee
+  image: opsee:local
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  networks: [inside]
+  logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+x-settings: &settings
+  OPSEE_DATABASE_URL_FILE: /run/secrets/database_url
+  OPSEE_PUBLIC_URL: ${OPSEE_PUBLIC_URL:-http://localhost:8080}
+  OPSEE_SECURE_COOKIES: ${OPSEE_SECURE_COOKIES:-false} # true as soon as it is reached through HTTPS
+  OPSEE_DEMO_MODE: ${OPSEE_DEMO_MODE:-false}
+  OPSEE_OTLP_ENDPOINT: ${OPSEE_OTLP_ENDPOINT:-}
+
+services:
+  postgres:
+    image: postgres:16.16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    restart: unless-stopped
+    environment: { POSTGRES_DB: opsee, POSTGRES_USER: opsee_owner, POSTGRES_PASSWORD_FILE: /run/secrets/database_password }
+    secrets: [database_password]
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck: { test: [CMD-SHELL, pg_isready -U opsee_owner -d opsee], interval: 5s, retries: 20 }
+    networks: [inside]
+    mem_limit: 512m
+    logging: *logging
+
+  migrate:
+    <<: *opsee
+    build: .
+    restart: "no"
+    command: [migrate]
+    environment: { OPSEE_DATABASE_URL_FILE: /run/secrets/owner_url, OPSEE_SERVICE_PASSWORD_FILE: /run/secrets/service_password }
+    secrets: [owner_url, service_password]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    <<: *opsee
+    command: [api, --host, 0.0.0.0, --port, "8080", --metrics-port, "9181"]
+    environment:
+      <<: *settings
+      OPSEE_OAUTH_CLIENT_ID: ${OPSEE_OAUTH_CLIENT_ID:-}
+      OPSEE_OAUTH_CLIENT_SECRET_FILE: /run/secrets/oauth_client
+      OPSEE_READER_WEBHOOK_SECRET_FILE: /run/secrets/reader_webhook
+      OPSEE_DEPLOYER_WEBHOOK_SECRET_FILE: /run/secrets/deployer_webhook
+    secrets: [database_url, oauth_client, reader_webhook, deployer_webhook]
+    ports: ["127.0.0.1:8080:8080", "127.0.0.1:9181:9181"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck: { test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/readyz', timeout=3)"], interval: 10s, retries: 6 }
+    mem_limit: 384m
+
+  worker: # the only part that holds the key for writing to opsee-gitops
+    <<: *opsee
+    command: [worker, --host, 0.0.0.0, --metrics-port, "9182"]
+    environment:
+      <<: *settings
+      OPSEE_READER_APP_ID: ${OPSEE_READER_APP_ID:-}
+      OPSEE_READER_APP_KEY_FILE: /run/secrets/reader_app
+      OPSEE_DEPLOYER_APP_ID: ${OPSEE_DEPLOYER_APP_ID:-}
+      OPSEE_DEPLOYER_APP_KEY_FILE: /run/secrets/deployer_app
+      OPSEE_ARGOCD_URL: ${OPSEE_ARGOCD_URL:-http://host.docker.internal:30080}
+      OPSEE_ARGOCD_TOKEN_FILE: /run/secrets/argocd_access
+      OPSEE_PROMETHEUS_URL: ${OPSEE_PROMETHEUS_URL:-}
+      OPSEE_ALLOW_PRIVATE_HEALTH: "true" # the demo cluster runs on this computer
+      OPSEE_HEALTH_HOSTS: host.docker.internal
+      OPSEE_N8N_URL: ${OPSEE_N8N_URL:-}
+      OPSEE_N8N_EVENT_SECRET_FILE: /run/secrets/event_key
+    secrets: [database_url, reader_app, deployer_app, argocd_access, event_key]
+    ports: ["127.0.0.1:9182:9182"]
+    volumes: [scanner:/var/cache/trivy]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    mem_limit: 1g # Trivy needs the space while it scans
+
+  n8n-files: # gives the empty volume to n8n's own user, once
+    profiles: [automation]
+    image: n8nio/n8n:2.49.9@sha256:ad0b4e4601b7bdc1bcf21aa19532001536e6db37410854a5bd8558351f08eeea
+    user: "0"
+    entrypoint: [chown, "1000:1000", /data]
+    network_mode: none
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    volumes: [automation:/data]
+
+  n8n:
+    profiles: [automation]
+    depends_on: { n8n-files: { condition: service_completed_successfully } }
+    image: n8nio/n8n:2.49.9@sha256:ad0b4e4601b7bdc1bcf21aa19532001536e6db37410854a5bd8558351f08eeea
+    restart: unless-stopped
+    environment:
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_RUNNERS_ENABLED: "true"
+      N8N_SECURE_COOKIE: "false" # reached through http://localhost only
+      GENERIC_TIMEZONE: UTC
+      N8N_USER_FOLDER: /data
+    ports: ["127.0.0.1:5678:5678"]
+    volumes: [automation:/data]
+    networks: [inside]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 768m
+    logging: *logging
+
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    secrets: [grafana_admin]
+    ports: ["127.0.0.1:3000:3000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks: [inside]
+    mem_limit: 384m
+    logging: *logging
+
+  jaeger: # receives traces directly; a separate Collector would only forward them (ADR-019)
+    profiles: [monitoring]
+    image: jaegertracing/jaeger:2.22.0@sha256:836b967b5abcf1f7758066aa6b348619267a2f1459f72d472840570f9bd88a17
+    restart: unless-stopped
+    ports: ["127.0.0.1:16686:16686"]
+    networks: [inside]
+    mem_limit: 256m
+    logging: *logging
+
+networks: { inside: {} }
+volumes: { database: {}, scanner: {}, automation: {} }
+secrets:
+  database_password: { file: ./secrets/database_password }
+  owner_url: { file: ./secrets/owner_url }
+  database_url: { file: ./secrets/database_url }
+  service_password: { file: ./secrets/service_password }
+  oauth_client: { file: ./secrets/oauth_client }
+  reader_webhook: { file: ./secrets/reader_webhook }
+  deployer_webhook: { file: ./secrets/deployer_webhook }
+  reader_app: { file: ./secrets/reader_app.pem }
+  deployer_app: { file: ./secrets/deployer_app.pem }
+  argocd_access: { file: ./secrets/argocd_access }
+  event_key: { file: ./secrets/event_key }
+  grafana_admin: { file: ./secrets/grafana_admin }

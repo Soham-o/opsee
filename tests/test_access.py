@@ -168,6 +168,7 @@ def test_sign_in_checks_state_pkce_and_membership(rig: Rig) -> None:
         return answer
 
     assert attempt((999, "unknown")).status_code == 401
+    assert rig.sql("SELECT actor_id FROM audit_events WHERE action = 'session.refused'") == [{"actor_id": "999"}]
     assert attempt((500, "soham"), state="forged").status_code == 401
     for bad in ("//evil.test", "https://evil.test", "/\\evil.test"):
         assert attempt((500, "soham"), bad).headers["location"] == "/"

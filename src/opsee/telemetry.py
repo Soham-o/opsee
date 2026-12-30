@@ -9,9 +9,11 @@ import json
 import logging
 import re
 import sys
+import uuid
 from collections.abc import Iterator
 
 from opentelemetry import trace
+from opentelemetry.context import Context
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
 REGISTRY = CollectorRegistry()
@@ -83,11 +85,22 @@ def configure_tracing(endpoint: str, service: str) -> None:
     trace.set_tracer_provider(provider)
 
 
+def _trace_of(correlation_id: str) -> Context | None:
+    """The correlation ID of a release is also its trace ID, so all its jobs form one trace."""
+    try:
+        number = uuid.UUID(correlation_id).int
+    except ValueError:
+        return None
+    parent = trace.SpanContext(number, number >> 64, is_remote=True, trace_flags=trace.TraceFlags(trace.TraceFlags.SAMPLED))
+    return trace.set_span_in_context(trace.NonRecordingSpan(parent))
+
+
 @contextlib.contextmanager
 def follow(name: str, correlation_id: str = "") -> Iterator[None]:
     token = correlation.set(correlation_id or correlation.get())
     try:
-        with tracer.start_as_current_span(name, attributes={"opsee.correlation_id": correlation.get()}):
+        attributes = {"opsee.correlation_id": correlation.get()}
+        with tracer.start_as_current_span(name, context=_trace_of(correlation_id), attributes=attributes):
             yield
     finally:
         correlation.reset(token)

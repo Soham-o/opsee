@@ -400,6 +400,8 @@ def test_health_addresses_are_limited() -> None:
     assert HealthProbe(True, httpx2.MockTransport(always(302, None, {"location": "/"}))).check("http://127.0.0.1/").passed is False
     assert HealthProbe(True, httpx2.MockTransport(always(200))).check("http://169.254.169.254/").passed is False
 
+    assert HealthProbe(True, httpx2.MockTransport(always(200)), ["1.0.0.1"]).check("http://1.1.1.1/").passed is False
+
     def broken(_: httpx2.Request) -> httpx2.Response:
         raise httpx2.ConnectError("refused")
 

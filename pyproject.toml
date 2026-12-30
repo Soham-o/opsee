@@ -55,6 +55,9 @@ ignore = ["E501", "S603", "S607", "B008", "RUF001", "RUF002"] # SQL lines; fixed
 "automation/*" = ["E501", "S603"]
 "verification/e2e/*" = ["E501", "E402", "S101", "S108", "S310", "S603", "S607", "S311"]
 "verification/phase-4/*" = ["E501", "S"]
+"verification/phase-7/*" = ["E501", "S"]
+"verification/phase-8/*" = ["E501", "S", "PLC0415"]
+"infra/*" = ["E501", "S603", "S607"]
 
 [tool.mypy]
 plugins = ["pydantic.mypy"]

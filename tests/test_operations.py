@@ -100,14 +100,21 @@ def free_port() -> int:
         return int(found.getsockname()[1])
 
 
-def test_api_and_worker_as_real_processes(template: str) -> None:
+def test_api_and_worker_as_real_processes(template: str, tmp_path: pathlib.Path) -> None:
     """Starts both commands, lets the worker do one job, and stops both cleanly."""
     name = f"opsee_process_{os.getpid()}"
+    (tmp_path / "role").write_text("for-this-test", encoding="utf-8")
     with psycopg.connect("dbname=postgres", autocommit=True) as conn:
         conn.execute(f'CREATE DATABASE "{name}" TEMPLATE "{template}"')
     port, api_metrics, worker_metrics = free_port(), free_port(), free_port()
     source = str(pathlib.Path(__file__).parents[1] / "src")
     env = {**os.environ, "OPSEE_DATABASE_URL": f"dbname={name}", "PYTHONPATH": source}
+    subprocess.run(
+        [sys.executable, "-m", "opsee.cli", "migrate"],
+        env={**env, "OPSEE_SERVICE_PASSWORD_FILE": str(tmp_path / "role")},
+        check=True,
+    )
+    env["OPSEE_DATABASE_URL"] = f"dbname={name} user=opsee_app password=for-this-test"  # what Compose does
     command = [sys.executable, "-m", "opsee.cli"]
     processes = [
         subprocess.Popen(
@@ -129,8 +136,14 @@ def test_api_and_worker_as_real_processes(template: str) -> None:
                 time.sleep(0.3)
                 tried = conn.execute("SELECT last_error FROM notifications WHERE last_error IS NOT NULL").fetchone()
             assert tried == ("no n8n address is configured",)
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/readyz") as answer:
-            assert answer.status == 200
+        ready = 0
+        while time.monotonic() < deadline and not ready:
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/readyz") as answer:
+                    ready = answer.status
+            except OSError:
+                time.sleep(0.2)  # the worker can be faster than the API
+        assert ready == 200
         for address in (api_metrics, worker_metrics):
             with urllib.request.urlopen(f"http://127.0.0.1:{address}/metrics") as answer:
                 assert b"opsee_jobs_total" in answer.read()

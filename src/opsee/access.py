@@ -21,7 +21,7 @@ from opsee.db import Conn, Row, many, maybe, one
 from opsee.errors import Problem, not_found
 
 SESSION_HOURS = 8
-RECENT_MINUTES = 60
+RECENT_MINUTES = 30
 SCOPES = ("releases:read", "approvals:read", "incidents:read", "notifications:receipt")
 READ_ROLES = ("viewer", "developer", "release_manager", "security_approver")
 
@@ -205,9 +205,11 @@ def finish_sign_in(ctx: Context, sign_in: GitHubSignIn, code: str, state: str, b
         user = maybe(
             conn, "UPDATE users SET github_login = %s WHERE github_user_id = %s AND is_active RETURNING id", login, github_id
         )
-        if user is None:
-            raise refused  # only people an administrator has added
-        return create_session(conn, user["id"])[0], attempt["return_to"]
+        if user is not None:
+            return create_session(conn, user["id"])[0], attempt["return_to"]
+        # Only people an administrator has added. Somebody else trying is worth remembering.
+        audit(conn, Actor("github", str(github_id)), "session.refused", "user", NOBODY, NOBODY, github_login=login[:100])
+    raise refused
 
 
 def create_session(conn: Conn, user_id: Any) -> tuple[str, str]:

@@ -1,0 +1,47 @@
+{
+ "filling": "1000 releases in 122 s",
+ "webhooks": {
+  "p50_ms": 91.2,
+  "p95_ms": 187.3,
+  "per_second": 187,
+  "at_once": 20
+ },
+ "read list": {
+  "p50_ms": 46.6,
+  "p95_ms": 84.1,
+  "at_once": 10
+ },
+ "read detail": {
+  "p50_ms": 70.6,
+  "p95_ms": 144.5,
+  "at_once": 10
+ },
+ "read timeline": {
+  "p50_ms": 26.7,
+  "p95_ms": 41.1,
+  "at_once": 10
+ },
+ "read approvals": {
+  "p50_ms": 65.0,
+  "p95_ms": 175.9,
+  "at_once": 10
+ },
+ "read incidents": {
+  "p50_ms": 22.7,
+  "p95_ms": 44.7,
+  "at_once": 10
+ },
+ "read audit": {
+  "p50_ms": 36.8,
+  "p95_ms": 77.7,
+  "at_once": 10
+ },
+ "read report": {
+  "p50_ms": 38.6,
+  "p95_ms": 71.3,
+  "at_once": 10
+ },
+ "checking the whole audit chain": "12667 entries in 0.10 s",
+ "memory of the API": "94 MB",
+ "missed targets": []
+}

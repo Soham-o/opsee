@@ -8,7 +8,7 @@ import hmac
 import ipaddress
 import socket
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import ClassVar
 from urllib.parse import urlsplit
 
@@ -38,8 +38,10 @@ class ArgoCd:
 class HealthProbe:
     """Fetches an address an administrator registered. Never one from evidence, Git or a webhook."""
 
-    def __init__(self, allow_private: bool = False, transport: httpx2.BaseTransport | None = None) -> None:
-        self._allow_private = allow_private
+    def __init__(
+        self, allow_private: bool = False, transport: httpx2.BaseTransport | None = None, hosts: Sequence[str] = ()
+    ) -> None:
+        self._allow_private, self._hosts = allow_private, frozenset(hosts)
         self._client = httpx2.Client(timeout=5, follow_redirects=False, transport=transport)
 
     def _is_allowed(self, host: str) -> bool:
@@ -54,7 +56,12 @@ class HealthProbe:
 
     def check(self, url: str) -> Probe:
         parts = urlsplit(url)
-        if parts.scheme not in ("http", "https") or not parts.hostname or parts.username:
+        if (
+            parts.scheme not in ("http", "https")
+            or not parts.hostname
+            or parts.username
+            or (self._hosts and parts.hostname not in self._hosts)
+        ):
             return Probe("http", False, {"error": "the address is not allowed"})
         if not self._is_allowed(parts.hostname):
             return Probe("http", False, {"error": "the address is not reachable or not allowed"})

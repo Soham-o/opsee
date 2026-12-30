@@ -14,6 +14,7 @@ class Settings(BaseModel):
 
     database_url: str = "dbname=opsee"
     database_role: str | None = "opsee_app"
+    service_password: SecretStr = SecretStr("")  # used by `migrate` only: the password that API and worker sign in with
     public_url: str = "http://localhost:8080"
     demo_mode: bool = False
     secure_cookies: bool = True
@@ -29,6 +30,7 @@ class Settings(BaseModel):
     github_web_url: str = "https://github.com"
     registry_url: str = "https://ghcr.io"
     allow_private_health: bool = False
+    health_hosts: str = ""  # comma-separated; if set, health addresses on other hosts are refused
     gitops_repository: str = "Soham-o/opsee-gitops"
     gitops_branch: str = "main"
     argocd_url: str = "http://argocd-server"

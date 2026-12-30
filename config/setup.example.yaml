@@ -1,0 +1,34 @@
+# Copy to config/setup.yaml, check it, then: docker compose run --rm -v ./config:/config:ro migrate admin setup /config/setup.yaml
+# It is safe to apply again. Roles are replaced by what stands here.
+members:
+  - { team: shop, github_id: 168807234, login: Soham-o, roles: [developer, release_manager, security_approver] }
+  # A second person with an own GitHub account makes approvals independent:
+  # - { team: shop, github_id: 0, login: someone, roles: [release_manager] }
+# The files in the folder "policies" next to this one are published too.
+trusted_workflows:
+  # The merge commit of the pull request in opsee-workflows does NOT belong here, but the commit that callers pin.
+  - { workflow_path: Soham-o/opsee-workflows/.github/workflows/release-build.yml, commit_sha: COMMIT_THAT_CALLERS_PIN }
+services:
+  - slug: payments
+    team: shop
+    github_repo_id: 1518236724
+    repo_full_name: Soham-o/opsee-demo-payments
+    image_repository: ghcr.io/soham-o/opsee-demo-payments
+    runtime: python
+    trusted_workflow: Soham-o/opsee-workflows/.github/workflows/release-build.yml
+    environments:
+      dev: { policy: standard@1, gitops_path: apps/payments-dev.yaml, argocd_app: payments-dev, health_url: "http://host.docker.internal:30081/readyz", auto_promote: true }
+      staging: { policy: standard@1, gitops_path: apps/payments-staging.yaml, argocd_app: payments-staging, health_url: "http://host.docker.internal:30082/readyz" }
+      prod-sim: { policy: standard@1, gitops_path: apps/payments-prod-sim.yaml, argocd_app: payments-prod-sim, health_url: "http://host.docker.internal:30083/readyz" }
+  - slug: orders
+    team: shop
+    github_repo_id: 1518237338
+    repo_full_name: Soham-o/opsee-demo-orders
+    image_repository: ghcr.io/soham-o/opsee-demo-orders
+    runtime: python
+    trusted_workflow: Soham-o/opsee-workflows/.github/workflows/release-build.yml
+    depends_on: [payments]
+    environments:
+      dev: { policy: standard@1, gitops_path: apps/orders-dev.yaml, argocd_app: orders-dev, health_url: "http://host.docker.internal:30091/readyz", auto_promote: true }
+      staging: { policy: standard@1, gitops_path: apps/orders-staging.yaml, argocd_app: orders-staging, health_url: "http://host.docker.internal:30092/readyz" }
+      prod-sim: { policy: standard@1, gitops_path: apps/orders-prod-sim.yaml, argocd_app: orders-prod-sim, health_url: "http://host.docker.internal:30093/readyz" }

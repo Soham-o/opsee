@@ -149,7 +149,7 @@ POST /api/v1/approvals/2f64.../decision
 }
 ```
 
-A decision about production needs a sign-in from the last 60 minutes; otherwise the answer is `403 recent_sign_in_required`.
+A decision about production needs a sign-in from the last 30 minutes; otherwise the answer is `403 recent_sign_in_required`.
 
 The client sends back the digest and evaluation that were on screen. If either has changed, the API answers `409 approval_stale` and records nothing. This prevents approving something different from what was read.
 

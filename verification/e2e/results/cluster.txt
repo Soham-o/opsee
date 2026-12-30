@@ -4,3 +4,15 @@ recovery took 20 s
 found after 27 s
 {"production_deployments": 5, "failed_changes": 2, "median_lead_time_seconds": 57.255141, "median_recovery_seconds": 44.0848625, "recoveries": 2, "self_approvals": 0, "period_days": 30, "deployments_per_week": 1.17, "change_failure_rate": 0.4}
 18 passed in 630.88s (0:10:30)
+
+# Failure tests, 2026-12-31. Each part hung for 12 s or longer during a release
+github: succeeded after 21 s
+argocd-controller: succeeded after 20 s
+argocd-server: succeeded after 20 s
+argocd-repo: succeeded after 22 s
+redis: succeeded after 22 s
+prometheus: succeeded after 8 s
+worker: succeeded after 21 s
+database: succeeded after 19 s
+rebuilt after 12 s
+12 passed in 359.28s (0:05:59)
