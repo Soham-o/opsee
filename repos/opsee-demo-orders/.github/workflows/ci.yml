@@ -1,7 +1,6 @@
 name: CI
 
-# The all-zero commit is a placeholder, so this workflow cannot run yet. It is replaced by the
-# reviewed commit of opsee-workflows once that repository exists.
+# The build itself lives in opsee-workflows and is pinned to one reviewed commit, never a branch.
 on:
   push:
     branches: [main]
@@ -15,9 +14,9 @@ concurrency:
 
 jobs:
   release-build:
-    uses: Soham-o/opsee-workflows/.github/workflows/release-build.yml@0000000000000000000000000000000000000000
+    uses: Soham-o/opsee-workflows/.github/workflows/release-build.yml@002668c8dab4840279fe32d12add2ff0e16c71e7
     permissions:
       contents: read
-      packages: write # used only by the publish job, which pull requests never reach
+      packages: write # an upper limit; only the publish job uses it, and pull requests never reach it
     with:
       service: orders
