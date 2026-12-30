@@ -1,6 +1,6 @@
 # OP.see: Progress
 
-Last updated: 2026-12-30. Current phase: **1, code complete; waiting for repositories to run in CI.**
+Last updated: 2026-12-30. Current phase: **2 waits for the owner's merges; 3 is being built.**
 
 ## Phase 0: Architecture and infrastructure planning
 
@@ -42,13 +42,14 @@ Last updated: 2026-12-30. Current phase: **1, code complete; waiting for reposit
 - [x] Failing test blocks the image and the merge, shown live
 - [x] 2.8 The 42 unknown findings identified
 - [x] 2.9 Base images compared; waiver design proposed
-- [ ] 2.9 Base image chosen (**owner**)
+- [x] 2.9 Base image chosen by the owner: alpine. Result: 0 critical, 0 high, 0 unrated
+- [x] 2.9a Python interpreter covered by a second scanner (Grype)
 - [x] 2.2, 2.3 Scan, policy and SBOM written; shown live on pull requests
 - [x] 2.6 Deliberately vulnerable image blocked in CI, never published
 - [x] 2.10 Workflow lint written
 - [ ] `opsee-workflows` pull request merged (**owner**)
 - [ ] 2.4 First signed evidence (**owner confirms, then merges**)
-- [ ] 2.5 Our own evidence verified live
+- [ ] 2.5 Our own evidence verified live (pending until the demo pull requests are merged)
 - [ ] 2.5a Replacing evidence tried in a real run
 - [ ] 2.7 Report sizes measured
 - [ ] New required checks (**owner**)

@@ -226,11 +226,23 @@ Everything else in the brief is kept.
 
 **Forged evidence is not created.** Every signature stays in a public log for ever. Live tests judge genuine evidence against changed expectations.
 
+**Alpine as base image.** Chosen by the owner after a comparison of five bases ([report](PHASE_2_REPORT.md)). The cost is another C library, musl: a dependency without a musl package would have to be compiled.
+
+**Two scanners, one decision.** Trivy cannot see a Python that was compiled into the image, so Grype checks the interpreter. The worse result counts.
+
+### ADR-018: Plain SQL, no ORM and no migration framework
+
+**Decision.** The control plane uses psycopg 3 and SQL files. A small runner applies them in order and refuses an old file that was changed.
+
+**Why.** The most important rules are triggers and constraints in PostgreSQL. An ORM would hide them behind a second description of the same tables, and Alembic cannot generate them. The reference schema in the database document **is** the first migration, and a test keeps both equal.
+
+**Cost.** Queries are written by hand and there is no automatic downgrade. Going back means restoring a backup.
+
 ## 4. Known limitations
 
 | Limitation | Effect |
 |---|---|
-| Trivy does not see a Python interpreter compiled into the base image | A low count for the official Python images says nothing about Python itself |
+| Trivy does not see a Python interpreter compiled into the base image | Covered in CI by Grype since Phase 2. **OP.see's own scan uses Trivy only**, so it repeats this gap; the signed CI result is the only place where interpreter findings appear |
 | Single node, no high availability | OP.see stops when the laptop stops; it resumes through reconciliation |
 | Demo services keep data in memory | Lost on restart; run one replica of each until task 5.1a |
 | Public repositories only | Code, workflow logs and CI reports are visible to everyone |

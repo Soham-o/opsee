@@ -29,6 +29,7 @@ PATTERNS = {
 }
 FORBIDDEN = re.compile(r"(^|/)(\.env(?!\.example)[^/]*|secrets/.*|.*\.(pem|key|p12|pfx|tfstate.*|dump|sql\.gz|sqlite3?|db))$")
 open_findings: list[str] = []
+reviewed: dict[tuple[str, str, str], set[int]] = {}
 
 
 def git(*args: str) -> bytes:
@@ -36,10 +37,14 @@ def git(*args: str) -> bytes:
 
 
 def report(kind: str, path: str, line: int, text: str) -> None:
-    """A finding is closed only by an exact, explained entry in reviewed-findings.json."""
+    """A finding is closed only by an exact, explained entry in reviewed-findings.json.
+
+    Entries match the kind, the file and the text, never a line number, so lines added above do
+    not matter. A new secret on the same line still counts, because its text differs.
+    """
     for item in KNOWN:
         if item["kind"] == kind and item["path"] == path and item["contains"] in text:
-            print(f"  reviewed  {kind}: {path}:{line} ({item['reason']})")
+            reviewed.setdefault((kind, path, item["reason"]), set()).add(line)
             return
     open_findings.append(f"{kind}: {path}:{line}: {text.strip()[:140]}")
 
@@ -97,6 +102,11 @@ def main() -> None:
                     for match in re.finditer(pattern, line):
                         report(kind, path, number, match[0])
 
+    for (kind, path, reason), lines in sorted(reviewed.items()):
+        print(f"  reviewed  {kind}: {path} (one sentence; line {', '.join(map(str, sorted(lines)))} over time): {reason}")
+    unused = [k["path"] for k in KNOWN if not any((k["kind"], k["path"], k["reason"]) == r for r in reviewed)]
+    if unused and ROOT == HERE.parents[1]:
+        open_findings.append(f"reviewed entry no longer matches anything, remove it: {unused}")
     print(f"  scanned {len(blobs)} file versions and {len(commits)} commit messages; secretlint reported on {len(checked)} files")
     people = sorted(set(git("log", "--all", "--format=%an <%ae>%n%cn <%ce>").decode().splitlines()))
     print("  commit identities:", "; ".join(people))
