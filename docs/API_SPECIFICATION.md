@@ -109,7 +109,7 @@ There is no "create release" endpoint. A release exists only because a trusted b
 | `POST /webhooks/github` | GitHub events | Signature | |
 | `POST /notifications/{id}/receipt` | n8n reports the result of sending | `notifications:receipt` | |
 | `GET /auth/login`, `GET /auth/callback`, `POST /auth/logout`, `GET /auth/me` | Sign-in | Public or session | |
-| `GET /healthz`, `GET /readyz`, `GET /metrics` | Operations; served without the `/api/v1` prefix | Internal network | |
+| `GET /healthz`, `GET /readyz`, `GET /metrics` | Operations; served without the `/api/v1` prefix. Metrics have their own port, so that a proxy in front of the API cannot expose them | Internal network | |
 
 ## 4. Examples
 
@@ -148,6 +148,8 @@ POST /api/v1/approvals/2f64.../decision
   "policy_evaluation_id": "a4c1..."
 }
 ```
+
+A decision about production needs a sign-in from the last 60 minutes; otherwise the answer is `403 recent_sign_in_required`.
 
 The client sends back the digest and evaluation that were on screen. If either has changed, the API answers `409 approval_stale` and records nothing. This prevents approving something different from what was read.
 
@@ -253,11 +255,12 @@ The `type` value is an identifier, not a page that exists. The final domain is c
 |---|---|
 | `400` | `idempotency_key_missing` |
 | `401` | `not_authenticated`, `invalid_signature` |
-| `403` | `role_required`, `user_session_required`, `self_approval_not_allowed`, `csrf_failed` |
+| `403` | `role_required`, `user_session_required`, `self_approval_not_allowed`, `recent_sign_in_required`, `csrf_failed` |
 | `404` | `not_found` (also used when the caller may not know that the item exists) |
 | `409` | `illegal_transition`, `deployment_in_progress`, `approval_stale`, `approval_closed`, `version_conflict`, `rollback_blocked`, `recovery_decision_required` |
 | `413` | `body_too_large` |
 | `422` | `validation_failed`, `policy_invalid`, `idempotency_key_reused`, `promotion_order` |
+| `428` | `if_match_missing` |
 | `429` | `rate_limited`, with `Retry-After` |
 | `503` | `dependency_unavailable`, with `Retry-After` |
 

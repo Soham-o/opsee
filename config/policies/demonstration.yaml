@@ -1,0 +1,20 @@
+# For demonstrations by one person. Every self-approval is recorded and shown as one; it is not separation of duties.
+# It also needs a server started with OPSEE_DEMO_MODE=true.
+# A secret inside an image always blocks. That is the default, so it is not repeated here.
+apiVersion: opsee/v1
+name: demonstration
+demonstration: true
+release_policy:
+  tests_required: true
+  provenance_required: true
+  sbom_required: true
+  critical_vulnerabilities: block
+  high_vulnerabilities: approval_required
+  unknown_vulnerabilities: approval_required
+  config_scan_high: approval_required
+  max_scan_age_hours: 24
+  rollback_critical_vulnerabilities: block
+  staging_health_check: required
+  production_approval: required
+  allow_self_approval: true
+  approval_ttl_hours: 24
