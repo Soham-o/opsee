@@ -127,7 +127,7 @@ This is the largest phase. Each step from 3a to 3f is reviewed separately.
 | Task | Detail |
 |---|---|
 | 6.1 | OpenTelemetry in the API, worker and demo applications |
-| 6.2 | Prometheus, Grafana and Collectors, with dashboards stored as code |
+| 6.2 | Prometheus, Grafana and Jaeger (ADR-019), with dashboards stored as code |
 | 6.3 | Error-rate and latency checks in verification. Too little traffic counts as "unknown", never as healthy |
 | 6.4 | Incident records, recovery time and delivery metrics |
 | 6.5 | Decide on log and trace storage from measured memory |

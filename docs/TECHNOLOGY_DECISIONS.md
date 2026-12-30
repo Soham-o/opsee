@@ -36,7 +36,7 @@ Everything else in the brief is kept.
 | Kubernetes | k3d | Small k3s cluster in Docker with built-in registry support | kind (fallback), Minikube |
 | Packaging | Helm | One chart, a values file per environment | Kustomize |
 | GitOps | Argo CD | Applies Git state, reports health, shows drift | Flux: lighter, no built-in UI |
-| Telemetry | OpenTelemetry SDK and Collector | One instrumentation for metrics and traces | Prometheus client only |
+| Telemetry | OpenTelemetry SDK, sent to Jaeger directly (ADR-019) | One instrumentation for metrics and traces | Prometheus client only |
 | Metrics and dashboards | Prometheus, Grafana | Verification queries and dashboards | Grafana Cloud: external dependency |
 | Infrastructure as Code | OpenTofu | Repositories, rulesets and cluster bootstrap | Terraform |
 | Webhook tunnel | cloudflared quick tunnel | Lets GitHub reach a local API without an account | smee.io; polling only |
@@ -238,6 +238,38 @@ Everything else in the brief is kept.
 
 **Cost.** Queries are written by hand and there is no automatic downgrade. Going back means restoring a backup.
 
+### ADR-019: Traces go straight to Jaeger; logs stay in the containers
+
+**Decision.** No separate OpenTelemetry Collector and no Loki or Tempo. Jaeger 2 receives traces directly (it is built on the Collector). Logs are JSON lines in the containers.
+
+**Why.** One program sends traces and one receives them, so a Collector would only forward. Jaeger used 55 MB in the test. The correlation ID of a release is also its trace ID, and it is in every log line and audit entry, so one ID finds everything.
+
+**Cost.** Traces are kept in memory and are lost when Jaeger restarts. The audit trail is the lasting record. The demo services send no traces; they have correlation IDs, logs and metrics.
+
+### ADR-020: Health is measured per version, and silence is not health
+
+**Decision.** Error rate and latency count only requests that the new digest answered, without health checks and scrapes. Fewer than 20 such requests mean "unknown". Unknown never passes: the deployment waits and fails at its deadline.
+
+**Why.** On the test cluster the old version's good answers first hid the errors of a new one. Probes always succeed and would have hidden them too.
+
+**Cost.** Environments without users need test traffic (`make traffic`).
+
+### ADR-021: The database's first login is not the application's
+
+**Decision.** `migrate` signs in as the owner. API and worker sign in as `opsee_app`, which cannot change the schema, delete history or edit audit entries. Only the worker holds the key that writes to `opsee-gitops`.
+
+### ADR-022: An apply needs the hash of a reviewed plan
+
+**Decision.** `infra/tofu/gate.py` applies only a saved plan whose SHA-256 was merged to `main`. A plan that deletes something is always refused. State and plans are encrypted, and an unencrypted state is refused.
+
+**Limit.** The gate is a tool, not a lock: somebody with the owner's GitHub token can still run `tofu apply` directly.
+
+### ADR-023: One n8n workflow receives, one sends
+
+**Decision.** One workflow checks signature and age for every event. Six know the content. Only one knows the channel (Telegram). Changing the channel changes one file.
+
+**Limit.** An event is marked as sent after the message left. A crash in between sends it twice; it is never lost.
+
 ## 4. Known limitations
 
 | Limitation | Effect |
@@ -248,4 +280,6 @@ Everything else in the brief is kept.
 | Public repositories only | Code, workflow logs and CI reports are visible to everyone |
 | Trust in GitHub | A GitHub compromise defeats attestations and sign-in |
 | n8n is source-available, not open source | Its licence allows internal use but restricts reselling it as a service |
-| No log or trace storage chosen yet | Phase 6 decides between Loki/Tempo and plain container logs, based on measured memory |
+| Traces live in memory; logs live in the containers (3 × 10 MB each) | Older details are gone; the audit trail stays |
+| Rate limits are counted in the API process | They restart with it, and a second API process would count separately |
+| Demo workflow runs of one repository are read page by page | More than 1,000 finished runs between two looks would leave the reconciler behind until it catches up |

@@ -1,6 +1,6 @@
 # OP.see: Progress
 
-Last updated: 2026-12-30. Current phase: **2 waits for the owner's merges; 3 is being built.**
+Last updated: 2026-12-31. **Phase 2 waits for the owner's merges. Phases 3 to 8 are built and tested with stand-ins; what is open needs the owner.**
 
 ## Phase 0: Architecture and infrastructure planning
 
@@ -54,14 +54,24 @@ Last updated: 2026-12-30. Current phase: **2 waits for the owner's merges; 3 is 
 - [ ] 2.7 Report sizes measured
 - [ ] New required checks (**owner**)
 
-## Later phases
+## Phases 3 to 8: built and tested without the owner's accounts
 
-- [ ] Phase 3: Release control plane
-- [ ] Phase 4: n8n automation
-- [ ] Phase 5: GitOps deployment
-- [ ] Phase 6: Observability and recovery
-- [ ] Phase 7: Infrastructure as Code
-- [ ] Phase 8: Enterprise validation
+Everything below ran in a cloud workspace. "Open" means that it needs the owner, a real account or the laptop.
+
+- [x] **Phase 3** Control plane, API, worker, dashboard, container ([report](PHASE_3_REPORT.md))
+  - [ ] Open: `opsee-reader` App and OAuth App; first real run, scan and signature check
+- [x] **Phase 4** Eight n8n workflows, tested in a real n8n ([report](PHASE_4_REPORT.md))
+  - [ ] Open: message channel and bot
+- [x] **Phase 5** Chart, Argo CD, network and image rules, rollback, drift, tested on a real disposable cluster ([report](PHASE_5_REPORT.md))
+  - [ ] Open: `opsee-gitops` repository, `opsee-deployer` App, k3d on the laptop
+- [x] **Phase 6** Metrics, alerts, traces, health per version ([report](PHASE_6_REPORT.md))
+  - [ ] Open: Grafana seen by a person
+- [x] **Phase 7** GitHub settings as code, plan gate ([report](PHASE_7_REPORT.md))
+  - [ ] Open: import and apply
+- [x] **Phase 8** Acceptance, failure, load, backup and security tests with stand-ins ([report](PHASE_8_REPORT.md))
+  - [ ] Open: the same with real GitHub, setup test by another person, video, portfolio page
+
+No phase from 3 to 8 has been accepted by the owner yet.
 
 ## Log
 
@@ -76,3 +86,4 @@ Last updated: 2026-12-30. Current phase: **2 waits for the owner's merges; 3 is 
 | 2026-12-30 | `main` protected in the three published repositories, read back and compared with the stored definitions. Owner decided: unknown severity needs approval |
 | 2026-12-30 | Phase 1 accepted. Backup of the original history deleted at the owner's request |
 | 2026-12-30 | Phase 2 started with standing approval. Failing-test proof and base image comparison done; scanning, signing and verification written; three pull requests open ([PHASE_2_REPORT.md](PHASE_2_REPORT.md)) |
+| 2026-12-31 | Alpine chosen; demo pull requests show 0 critical, high and unrated findings. Phases 3 to 8 built and tested in the cloud on separate commits (branch `phase-3-control-plane`). Nothing merged, signed, published or applied |

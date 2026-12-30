@@ -1,18 +1,16 @@
-# Real cluster, 2026-12-30 18:15 UTC: k3s v1.37.3, Argo CD v3.6.6, Prometheus 3.16.0, PostgreSQL 16
-recovered after 159 s
+# Final run of everything on a real cluster, 2026-12-31: k3s v1.37.3, Argo CD v3.6.6, Prometheus 3.16.0, Jaeger 2.22.0, PostgreSQL 16
+recovered after 176 s
 recovery took 20 s
-found after 27 s
-{"production_deployments": 5, "failed_changes": 2, "median_lead_time_seconds": 57.255141, "median_recovery_seconds": 44.0848625, "recoveries": 2, "self_approvals": 0, "period_days": 30, "deployments_per_week": 1.17, "change_failure_rate": 0.4}
-18 passed in 630.88s (0:10:30)
-
-# Failure tests, 2026-12-31. Each part hung for 12 s or longer during a release
+found after 24 s
+{"production_deployments": 5, "failed_changes": 2, "median_lead_time_seconds": 64.236393, "median_recovery_seconds": 43.770041000000006, "recoveries": 2, "self_approvals": 0, "period_days": 30, "deployments_per_week": 1.17, "change_failure_rate": 0.4}
 github: succeeded after 21 s
-argocd-controller: succeeded after 20 s
-argocd-server: succeeded after 20 s
-argocd-repo: succeeded after 22 s
-redis: succeeded after 22 s
-prometheus: succeeded after 8 s
-worker: succeeded after 21 s
-database: succeeded after 19 s
-rebuilt after 12 s
-12 passed in 359.28s (0:05:59)
+argocd-controller: succeeded after 23 s
+argocd-server: succeeded after 22 s
+argocd-repo: succeeded after 19 s
+redis: succeeded after 20 s
+prometheus: succeeded after 9 s
+worker: succeeded after 19 s
+database: succeeded after 16 s
+rebuilt after 14 s
+restored and checked: {"rows": {"releases": 21, "deployments": 31, "evidence": 134, "policy_evaluations": 58, "approval_requests": 9, "approval_decisions": 8, "incidents": 4, "recovery_decisions": 1, "audit_events": 491}, "audit_intact": true}
+30 passed in 997.48s (0:16:37)

@@ -117,7 +117,7 @@ It runs on the laptop. CI runs only format, validation and tests, with no creden
 | `core` | PostgreSQL, API, worker, dashboard | Phase 3 |
 | `tunnel` | cloudflared | Optional |
 | `automation` | n8n | Phase 4 |
-| `obs` | Prometheus, Grafana, OpenTelemetry Collector | Phase 6 |
+| `monitoring` | Grafana and Jaeger (Prometheus runs in the cluster) | Phase 6 |
 | *(separate)* | k3d cluster: `make cluster-up` / `make cluster-stop` | Phase 5 |
 
 The k3d cluster joins the same Docker network as Compose, so OP.see can reach Argo CD without opening it to the laptop's network.
@@ -128,6 +128,8 @@ These are **limits we will set, not measurements**. Each phase measures real use
 
 **Measured in Phase 1:** each demo service uses 35 to 38 MB when idle, against its 96 MB limit (cloud workspace, stand-in base image, no load).
 
+**Measured on 2026-12-31 in the cloud workspace, with all six services running and traffic:** API 100 MB, worker 91 MB (without a real Trivy scan), k3s with its pods' overhead 982 MB, Argo CD 389 MB, Prometheus 97 MB, Jaeger 55 MB, Redis 12 MB. PostgreSQL showed 359 MB, which counts its shared memory several times. n8n and Grafana were not part of this run. Not yet measured on the laptop.
+
 | Component | Limit (MB) |
 |---|--:|
 | PostgreSQL | 384 |
@@ -136,7 +138,7 @@ These are **limits we will set, not measurements**. Each phase measures real use
 | Dashboard (static files) | 64 |
 | cloudflared | 64 |
 | n8n | 768 |
-| Prometheus, Grafana, Collector | 896 |
+| Prometheus, Grafana, Jaeger | 1,152 |
 | k3s node | 1,200 |
 | Argo CD | 900 |
 | 8 demo pods at 96 MB (dev 2, staging 2, prod-sim 4) | 768 |

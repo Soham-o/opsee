@@ -246,7 +246,7 @@ A release manager then records `fix_forward`, `older_safe_version` or `hold`. An
 | Worker → n8n | HTTP on the Docker network | HMAC signature and timestamp | 5 s; 8 tries over about 1 hour |
 | n8n → API | HTTP on the Docker network | Scoped token | n8n retry settings |
 | Argo CD → GitOps | HTTPS Git | None (public, read-only) | Argo CD default polling |
-| Cluster → Prometheus | OTLP through the Collector | Docker network only | Collector queue |
+| Prometheus → pods | Scraping inside the cluster | Docker network only | Collector queue |
 
 ## 8. Trust boundaries
 
