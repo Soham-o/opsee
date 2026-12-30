@@ -1,0 +1,3 @@
+apiVersion: 1
+providers:
+  - { name: opsee, folder: OP.see, type: file, allowUiUpdates: false, disableDeletion: true, options: { path: /var/lib/grafana/dashboards } }

@@ -110,7 +110,7 @@ class Health(Protocol):
 
 
 class Metrics(Protocol):
-    def check(self, service: str, environment: str, since: dt.datetime) -> list[Probe]: ...
+    def check(self, service: str, environment: str, digest: str, since: dt.datetime) -> list[Probe]: ...
 
 
 class Notifier(Protocol):

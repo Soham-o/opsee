@@ -125,25 +125,37 @@ def reconcile_gitops(ctx: Context) -> int:
     return opened
 
 
-STUCK = (("pending_policy", "evaluate_deployment"), ("queued", "apply_gitops"), ("committing", "apply_gitops"),
-         ("syncing", "watch_deployment"), ("verifying", "watch_deployment"))  # fmt: skip
+# A job counts only while somebody can still finish it: it waits, or its worker has shown signs of life.
+ALIVE = """(j.status = 'todo' OR (j.status = 'doing' AND EXISTS (SELECT 1 FROM procrastinate_workers w WHERE w.id = j.worker_id
+  AND w.last_heartbeat > now() - interval '60 seconds')))"""
+NO_JOB = f"NOT EXISTS (SELECT 1 FROM procrastinate_jobs j WHERE j.args->>%s = x.id::text AND {ALIVE})"  # noqa: S608 - constants
+STUCK: tuple[tuple[str, str, str], ...] = (
+    ("evaluate_deployment", "deployment_id", "SELECT id, version FROM deployments x WHERE status = 'pending_policy' AND created_at < {old}"),
+    ("confirm_deployment", "deployment_id", "SELECT id, version FROM deployments x WHERE status = 'awaiting_approval' AND NOT EXISTS (SELECT 1 FROM"
+     " approval_requests q WHERE q.deployment_id = x.id AND q.policy_evaluation_id = x.policy_evaluation_id AND (q.status <> 'approved' OR q.resolved_at > {old}))"),
+    ("apply_gitops", "deployment_id", "SELECT id, version FROM deployments x WHERE status IN ('queued','committing') AND coalesce(started_at, created_at) < {old}"),
+    ("watch_deployment", "deployment_id", "SELECT id, version FROM deployments x WHERE status IN ('syncing','verifying') AND started_at < {old}"),
+    ("start_rollback", "deployment_id", "SELECT id, version FROM deployments x WHERE status = 'failed' AND kind = 'promote' AND finished_at < {old} AND NOT EXISTS"
+     " (SELECT 1 FROM deployments r WHERE r.rollback_of_id = x.id) AND NOT EXISTS (SELECT 1 FROM incidents i WHERE i.deployment_id = x.id AND i.kind = 'rollback_blocked')"),
+    ("collect_evidence", "release_id", "SELECT id, version FROM releases x WHERE status = 'collecting_evidence' AND updated_at < {old}"),
+    ("deliver_notification", "notification_id", "SELECT id, attempts AS version FROM notifications x WHERE delivered_at IS NULL AND gave_up_at IS NULL"
+     " AND created_at < {old}"),
+)  # fmt: skip
 
 
 def rescue_stuck(ctx: Context, after_seconds: int = 120) -> int:
     """A job can be lost with its worker. Every step is safe to repeat, so start the missing one again."""
     count = 0
+    old = f"now() - make_interval(secs => {int(after_seconds)})"
     with ctx.tx() as conn:
-        for status, task in STUCK:
-            for row in many(conn, "SELECT d.id FROM deployments d WHERE d.status = %s::deployment_status AND coalesce(d.started_at, d.created_at)"
-                            " < now() - make_interval(secs => %s) AND NOT EXISTS (SELECT 1 FROM procrastinate_jobs j WHERE"
-                            " j.args->>'deployment_id' = d.id::text AND j.status IN ('todo','doing'))", status, after_seconds):  # fmt: skip
-                ctx.queue.enqueue(conn, task, key=f"rescue:{row['id']}:{status}", deployment_id=str(row["id"]))
+        for task, argument, query in STUCK:
+            for row in many(conn, f"{query.format(old=old)} AND {NO_JOB}", argument):
+                ctx.queue.enqueue(
+                    conn, task, key=f"rescue:{task}:{row['id']}:{row['version']}", delay=0, **{argument: str(row["id"])}
+                )
                 count += 1
-        for row in many(conn, "SELECT r.id FROM releases r WHERE r.status = 'collecting_evidence' AND r.updated_at < now() - make_interval(secs => %s)"
-                        " AND NOT EXISTS (SELECT 1 FROM procrastinate_jobs j WHERE j.args->>'release_id' = r.id::text AND j.status IN ('todo','doing'))",
-                        after_seconds):  # fmt: skip
-            ctx.queue.enqueue(conn, "collect_evidence", key=f"rescue:{row['id']}", release_id=str(row["id"]))
-            count += 1
+        # Their work has been given to somebody else, or was only periodic.
+        conn.execute(f"UPDATE procrastinate_jobs j SET status = 'failed' WHERE j.status = 'doing' AND NOT {ALIVE}")  # noqa: S608 - constants
     return count
 
 

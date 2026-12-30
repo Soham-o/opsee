@@ -26,6 +26,8 @@ class Settings(BaseModel):
     deployer_app_id: str = ""
     deployer_app_key: SecretStr = SecretStr("")
     github_api_url: str = "https://api.github.com"
+    github_web_url: str = "https://github.com"
+    registry_url: str = "https://ghcr.io"
     allow_private_health: bool = False
     gitops_repository: str = "Soham-o/opsee-gitops"
     gitops_branch: str = "main"

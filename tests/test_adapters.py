@@ -420,6 +420,8 @@ def test_health_addresses_are_limited() -> None:
 def test_metrics_judge_only_with_enough_traffic(requests: str | None, errors: str, p95: str, passed: bool | None) -> None:
     def handler(request: httpx2.Request) -> httpx2.Response:
         query = request.url.params["query"]
+        assert 'digest="dddddddddddd"' in query
+        assert "/readyz" in query
         value = p95 if "quantile" in query else errors if "5.." in query else requests
         return httpx2.Response(200, json={"status": "success", "data": {"result": [{"value": [0, value]}] if value else []}})
 
@@ -427,12 +429,12 @@ def test_metrics_judge_only_with_enough_traffic(requests: str | None, errors: st
     since = dt.datetime.now(dt.UTC) - dt.timedelta(minutes=2)
     if passed is None:
         with pytest.raises(TemporaryFailure):
-            check.check("orders", "dev", since)
+            check.check("orders", "dev", DIGEST, since)
     else:
-        assert check.check("orders", "dev", since)[0].passed is passed
+        assert check.check("orders", "dev", DIGEST, since)[0].passed is passed
     with pytest.raises(TemporaryFailure):
-        Prometheus(http(always(200, {"status": "error"}))).check("orders", "dev", since)
-    assert NoMetrics().check("orders", "dev", since) == []
+        Prometheus(http(always(200, {"status": "error"}))).check("orders", "dev", DIGEST, since)
+    assert NoMetrics().check("orders", "dev", DIGEST, since) == []
 
 
 def test_messages_to_n8n_are_signed() -> None:

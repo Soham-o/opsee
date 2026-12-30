@@ -1,0 +1,30 @@
+rule_files: [alerts.yaml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'http_requests_total{service="orders",environment="prod-sim",route="/orders",status="201"}', values: "0+90x20" }
+      - { series: 'http_requests_total{service="orders",environment="prod-sim",route="/orders",status="500"}', values: "0+10x20" }
+      # Perfect probes must not hide the errors, and a healthy service must stay quiet.
+      - { series: 'http_requests_total{service="orders",environment="prod-sim",route="/readyz",status="200"}', values: "0+9000x20" }
+      - { series: 'http_requests_total{service="payments",environment="prod-sim",route="/payments",status="201"}', values: "0+90x20" }
+      - { series: 'opsee_open_incidents{severity="critical"}', values: "0x5 1x20" }
+      - { series: 'opsee_reconciler_lag_seconds', values: "0+60x20" }
+      - { series: 'up{job="opsee",component="worker"}', values: "1x5 0x20" }
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels: { severity: high, service: orders, environment: prod-sim }
+            exp_annotations: { summary: "orders in prod-sim answers 10% of requests with an error" }
+      - { eval_time: 4m, alertname: CriticalIncidentOpen, exp_alerts: [] }
+      - eval_time: 10m
+        alertname: CriticalIncidentOpen
+        exp_alerts: [{ exp_labels: { severity: critical }, exp_annotations: { summary: "A critical incident needs a decision by a person" } }]
+      - eval_time: 10m
+        alertname: OpseeDown
+        exp_alerts: [{ exp_labels: { severity: critical, job: opsee, component: worker }, exp_annotations: { summary: "The worker of OP.see does not answer" } }]
+      - { eval_time: 9m, alertname: ReconciliationLate, exp_alerts: [] }
+      - eval_time: 12m
+        alertname: ReconciliationLate
+        exp_alerts: [{ exp_labels: { severity: high }, exp_annotations: { summary: "OP.see has not compared itself with GitHub for 12m 0s" } }]

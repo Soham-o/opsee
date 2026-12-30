@@ -69,18 +69,20 @@ class HealthProbe:
 class Prometheus:
     """Error rate and latency. Too little traffic is "unknown", which never counts as healthy."""
 
+    # Probes and scrapes always succeed. Counting them would hide errors behind fake good traffic.
+    REAL = 'route!~"/healthz|/readyz|/metrics|/version|unmatched"'
     QUERIES: ClassVar[dict[str, str]] = {
-        "requests": 'sum(increase(http_requests_total{{service="{s}",environment="{e}"}}[{w}s]))',
-        "errors": 'sum(increase(http_requests_total{{service="{s}",environment="{e}",status=~"5.."}}[{w}s]))',
-        "p95": 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{{service="{s}",environment="{e}"}}[{w}s])))',
+        "requests": 'sum(increase(http_requests_total{{service="{s}",environment="{e}",digest="{d}",{r}}}[{w}s]))',
+        "errors": 'sum(increase(http_requests_total{{service="{s}",environment="{e}",digest="{d}",{r},status=~"5.."}}[{w}s]))',
+        "p95": 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{{service="{s}",environment="{e}",digest="{d}",{r}}}[{w}s])))',
     }
 
     def __init__(self, http: Http, min_requests: int = 20, max_error_rate: float = 0.02, max_p95: float = 1.0,
                  now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC)) -> None:  # fmt: skip
         self._http, self._min, self._errors, self._p95, self._now = http, min_requests, max_error_rate, max_p95, now
 
-    def _value(self, name: str, service: str, environment: str, window: int) -> float | None:
-        query = self.QUERIES[name].format(s=service, e=environment, w=window)
+    def _value(self, name: str, service: str, environment: str, digest: str, window: int) -> float | None:
+        query = self.QUERIES[name].format(s=service, e=environment, w=window, r=self.REAL, d=digest.removeprefix("sha256:")[:12])
         data = self._http.json("GET", "/api/v1/query", params={"query": query})
         if data.get("status") != "success":
             raise TemporaryFailure("Prometheus could not answer")
@@ -88,14 +90,17 @@ class Prometheus:
         value = float(result[0]["value"][1]) if result else None
         return None if value is None or value != value else value
 
-    def check(self, service: str, environment: str, since: dt.datetime) -> list[Probe]:
-        """An outage raises TemporaryFailure: the deployment waits, and fails at its deadline."""
+    def check(self, service: str, environment: str, digest: str, since: dt.datetime) -> list[Probe]:
+        """Only traffic of this digest counts: the old version's good answers would hide the errors of the new one.
+
+        An outage raises TemporaryFailure: the deployment waits, and fails at its deadline.
+        """
         window = max(30, min(900, int((self._now() - since).total_seconds())))
-        requests = self._value("requests", service, environment, window) or 0.0
+        requests = self._value("requests", service, environment, digest, window) or 0.0
         if requests < self._min:
             raise TemporaryFailure(f"only {requests:.0f} requests in {window} s, which says nothing about health")
-        rate = (self._value("errors", service, environment, window) or 0.0) / requests
-        p95 = self._value("p95", service, environment, window)
+        rate = (self._value("errors", service, environment, digest, window) or 0.0) / requests
+        p95 = self._value("p95", service, environment, digest, window)
         observed = {"requests": round(requests), "error_rate": round(rate, 4), "p95_seconds": p95, "window_seconds": window}
         return [Probe("metric", rate <= self._errors and p95 is not None and p95 <= self._p95, observed)]
 
@@ -103,7 +108,7 @@ class Prometheus:
 class NoMetrics:
     """Used when no Prometheus is configured. It adds no check and says so nowhere as a pass."""
 
-    def check(self, service: str, environment: str, since: dt.datetime) -> list[Probe]:
+    def check(self, service: str, environment: str, digest: str, since: dt.datetime) -> list[Probe]:
         return []
 
 

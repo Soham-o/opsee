@@ -29,7 +29,7 @@ def build(settings: Settings, *, size: int = 10) -> Context:
         pool=open_pool(settings.database_url, size=size, role=settings.database_role),
         queue=ProcrastinateQueue(jobs),
         github=GitHubRuns(reader),
-        registry=Ghcr(Http("https://ghcr.io")),
+        registry=Ghcr(Http(settings.registry_url)),
         attestations=GhAttestations(reader.token if settings.reader_app_id else None),
         scanner=Trivy(settings.trivy_command, settings.trivy_cache),
         gitops=GitHubGitOps(deployer, settings.gitops_repository, settings.gitops_branch),
@@ -48,4 +48,6 @@ def _unused() -> Context:
 
 def sign_in(settings: Settings) -> GitHubSignIn:
     secret = settings.oauth_client_secret.get_secret_value()
-    return GitHubSignIn(Http("https://github.com"), Http(settings.github_api_url), settings.oauth_client_id, secret)
+    return GitHubSignIn(
+        Http(settings.github_web_url), Http(settings.github_api_url), settings.oauth_client_id, secret, settings.github_web_url
+    )

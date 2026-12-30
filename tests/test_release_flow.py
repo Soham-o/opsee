@@ -353,3 +353,39 @@ def test_the_approver_sees_what_really_runs(rig: Rig) -> None:
     pending = manager.get("/approvals?status=pending")["items"][0]
     running = manager.get(f"/approvals/{pending['id']}")["currently_running"]
     assert (running["number"], running["status"]) == (2, "failed")
+
+
+def step(rig: Rig, times: int) -> None:
+    for _ in range(times):
+        job = rig.take()
+        assert job
+        rig.job(job["task_name"], **job["args"])
+        rig.finish(job)
+
+
+def test_a_prometheus_outage_never_passes_a_deployment(rig: Rig) -> None:
+    rig.setup()
+    release = rig.release()
+    rig.world.down.add("prometheus")
+    made = rig.person("a", "release_manager").post(f"/releases/{release['id']}/deployments", {"environment": "dev"}, 202)
+    step(rig, 12)
+    assert rig.deployment(made["id"])["status"] == "verifying"
+    with rig.owner() as conn:
+        conn.execute("UPDATE deployments SET sync_deadline = now() - interval '1 second'")
+    rig.run()
+    assert rig.deployment(made["id"])["status"] == "failed"
+
+
+def test_a_clear_failure_does_not_wait_for_prometheus(rig: Rig) -> None:
+    rig.setup()
+    release = rig.release()
+    rig.world.down.add("prometheus")
+    rig.world.unhealthy.add(release["digest"])
+    assert rig.promote(rig.person("a", "release_manager"), release, "dev")["failure_reason"] == "failed checks: http"
+
+
+def test_errors_in_live_traffic_fail_a_deployment(rig: Rig) -> None:
+    rig.setup()
+    release = rig.release()
+    rig.world.erroring.add(release["digest"])
+    assert rig.promote(rig.person("a", "release_manager"), release, "dev")["failure_reason"] == "failed checks: metric"

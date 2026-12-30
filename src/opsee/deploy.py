@@ -320,22 +320,24 @@ def watch(ctx: Context, deployment_id: str) -> str:
     try:
         state = ctx.argo.state(dep["argocd_app"])
         running = f"{dep['image_repository']}@{dep['digest']}" in state.images
-        healthy = state.synced and state.health == "Healthy" and running
+        others = [i for i in state.images if i.startswith(dep["image_repository"]) and not i.endswith(dep["digest"])]
+        healthy = state.synced and state.health == "Healthy" and running and not others
         if dep["status"] == "syncing":
             probes = [] if not healthy else [("argocd_health", True, {"health": state.health, "revision": state.revision})]
         else:
-            others = [i for i in state.images if i.startswith(dep["image_repository"]) and not i.endswith(dep["digest"])]
             probes = [("argocd_health", state.synced and state.health in ("Healthy", "Progressing"), {"health": state.health}),
                       ("running_digest", running and not others, {"images": list(state.images)})]  # fmt: skip
-            found = [
-                ctx.health.check(dep["health_url"]),
-                *ctx.metrics.check(dep["service"], dep["environment"], dep["healthy_since"]),
-            ]
-            probes += [(p.check_type, p.passed, p.observed) for p in found]
+            probe = ctx.health.check(dep["health_url"])
+            probes.append((probe.check_type, probe.passed, probe.observed))
             failed = [name for name, ok, _ in probes if not ok]
+            if not failed:  # a clear failure is acted on even when Prometheus cannot answer
+                found = ctx.metrics.check(dep["service"], dep["environment"], dep["digest"], dep["healthy_since"])
+                probes += [(p.check_type, p.passed, p.observed) for p in found]
+                failed = [p.check_type for p in found if not p.passed]
             problem = f"failed checks: {', '.join(failed)}" if failed else None
     except TemporaryFailure as error:
-        healthy, problem = False, None
+        # Unknown is not healthy. Without probes nothing can succeed, and the deadline decides.
+        healthy, problem, probes = False, None, []
         log.warning("could not look at %s: %s", dep["argocd_app"], error)
     with ctx.tx() as conn:
         return _record_look(ctx, conn, deployment_id, dep["status"], healthy, problem, probes)

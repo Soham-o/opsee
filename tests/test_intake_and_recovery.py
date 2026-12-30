@@ -261,3 +261,54 @@ def test_daily_rescan_and_housekeeping(rig: Rig) -> None:
         conn.execute("UPDATE webhook_deliveries SET received_at = now() - interval '31 days'")
     rig.job("clean_up")
     assert rig.sql("SELECT payload FROM webhook_deliveries")[0]["payload"] is None
+
+
+def test_work_of_a_dead_worker_is_found_and_work_of_a_living_one_is_left_alone(rig: Rig) -> None:
+    rig.setup()
+    release = rig.release()
+    made = rig.person("a", "release_manager").post(f"/releases/{release['id']}/deployments", {"environment": "dev"}, 202)
+    with rig.owner() as conn:
+        conn.execute("INSERT INTO procrastinate_workers (last_heartbeat) VALUES (now())")
+        conn.execute(
+            "UPDATE procrastinate_jobs SET status = 'doing', worker_id = (SELECT max(id) FROM procrastinate_workers) WHERE status = 'todo'"
+        )
+        assert rig.job("rescue_stuck", after_seconds=0) == 0
+        conn.execute("UPDATE procrastinate_workers SET last_heartbeat = now() - interval '5 minutes'")
+    assert rig.job("rescue_stuck", after_seconds=0) == 1
+    rig.run()
+    assert rig.deployment(made["id"])["status"] == "succeeded"
+    assert rig.sql("SELECT count(*) AS n FROM procrastinate_jobs WHERE status = 'doing'")[0]["n"] == 0
+
+
+@pytest.mark.parametrize("lost", ["confirm_deployment", "start_rollback", "deliver_notification"])
+def test_every_kind_of_lost_job_is_found(rig: Rig, lost: str) -> None:
+    rig.setup()
+    manager, second = rig.person("a", "release_manager"), rig.person("b", "release_manager")
+    release = rig.release()
+    rig.promote(manager, release, "dev")
+    if lost == "start_rollback":
+        bad, digest = rig.build()
+        rig.world.unhealthy.add(digest)
+        with rig.ctx.tx() as conn:
+            rig.ctx.queue.enqueue(conn, "ingest_run", repository_id=77, run_id=bad.id)
+        rig.run()
+        target = rig.sql("SELECT r.id FROM releases r JOIN artifacts a ON a.id = r.artifact_id WHERE a.digest = %s", digest)[0]
+        manager.post(f"/releases/{target['id']}/deployments", {"environment": "dev"}, 202)
+    else:
+        rig.promote(manager, release, "staging")
+        rig.approve(second, rig.promote(manager, release, "prod-sim"))
+    seen = 0
+    while job := rig.take():
+        if job["task_name"] == lost and not seen:
+            seen = 1  # the worker dies before it does anything
+        else:
+            rig.job(job["task_name"], **job["args"])
+            rig.finish(job)
+    assert seen
+    assert rig.job("rescue_stuck", after_seconds=0) >= 1
+    rig.run()
+    if lost == "start_rollback":
+        assert rig.world.files["apps/orders-dev.yaml"] == release["digest"]
+    else:
+        assert rig.status(release) == "released"
+        assert not rig.sql("SELECT id FROM notifications WHERE delivered_at IS NULL")

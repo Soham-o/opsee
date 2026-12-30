@@ -52,6 +52,7 @@ class World:
         self.commits: list[dict[str, str]] = []
         self.running: dict[str, str] = {}
         self.unhealthy: set[str] = set()
+        self.erroring: set[str] = set()
         self.not_syncing = False
         self.down: set[str] = set()
         self.sent: list[dict[str, Any]] = []
@@ -145,8 +146,13 @@ class Health:
 
 
 class Metrics:
-    def check(self, service: str, environment: str, since: dt.datetime) -> list[Probe]:
-        return []
+    def __init__(self, world: World) -> None:
+        self.world = world
+
+    def check(self, service: str, environment: str, digest: str, since: dt.datetime) -> list[Probe]:
+        self.world._up("prometheus")
+        running = self.world.files.get(f"apps/{service}-{environment}.yaml")
+        return [Probe("metric", running not in self.world.erroring, {"error_rate": 0.0})]
 
 
 def good_proofs() -> list[Proof]:
@@ -202,7 +208,7 @@ class Rig:
                                  health_window_seconds=0, poll_seconds=0, evidence_attempts=3, notification_attempts=3, changes_per_minute=100_000,
                                  public_url="http://opsee.test")  # fmt: skip
         self.ctx = Context(self.settings, open_pool(dsn, size=16, role="opsee_app"), ProcrastinateQueue(self.jobs), self.world, Registry(self.world),
-                           self.world, self.world, self.world, self.world, Health(self.world), Metrics(), self.world)  # fmt: skip
+                           self.world, self.world, self.world, self.world, Health(self.world), Metrics(self.world), self.world)  # fmt: skip
         self.sign_in = SignIn()
         self.app = create_app(self.ctx, self.sign_in)  # type: ignore[arg-type]
         self._next = 1000

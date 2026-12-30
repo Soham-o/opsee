@@ -149,8 +149,8 @@ def require_visible(conn: Conn, caller: Caller, service_id: Any) -> None:
 class GitHubSignIn:
     """OAuth authorisation code flow with state and PKCE. The access token is used once and not stored."""
 
-    def __init__(self, web: Http, api: Http, client_id: str, client_secret: str) -> None:
-        self._web, self._api, self._id, self._secret = web, api, client_id, client_secret
+    def __init__(self, web: Http, api: Http, client_id: str, client_secret: str, page: str = "https://github.com") -> None:
+        self._web, self._api, self._id, self._secret, self._page = web, api, client_id, client_secret, page
 
     def address(self, state: str, challenge: str, callback: str) -> str:
         query = {
@@ -160,7 +160,7 @@ class GitHubSignIn:
             "code_challenge": challenge,
             "code_challenge_method": "S256",
         }
-        return "https://github.com/login/oauth/authorize?" + urlencode(query)
+        return f"{self._page}/login/oauth/authorize?" + urlencode(query)
 
     def identity(self, code: str, verifier: str, callback: str) -> tuple[int, str]:
         form = {
