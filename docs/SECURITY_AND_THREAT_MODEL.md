@@ -120,9 +120,9 @@ STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure
 | Which statement? | `--predicate-type`, once for each evidence type | Fixed list |
 
 ```bash
-gh attestation verify "oci://ghcr.io/OWNER/opsee-demo-orders@sha256:DIGEST" \
-  --repo OWNER/opsee-demo-orders \
-  --signer-workflow OWNER/opsee-workflows/.github/workflows/release-build.yml \
+gh attestation verify "oci://ghcr.io/soham-o/opsee-demo-orders@sha256:DIGEST" \
+  --repo Soham-o/opsee-demo-orders \
+  --signer-workflow Soham-o/opsee-workflows/.github/workflows/release-build.yml \
   --signer-digest WORKFLOW_COMMIT_SHA \
   --source-digest SOURCE_COMMIT_SHA \
   --source-ref refs/heads/main \
@@ -191,7 +191,7 @@ Each event records who, what, when, which item, and the correlation ID.
 
 Public repositories are approved in principle. **Creating them still needs separate approval.** Before any repository is made public, all of these must be done and recorded:
 
-- [ ] Scan the complete Git history for secrets, not only the current files. Use two tools, because each misses things the other finds
+- [ ] Scan the complete Git history for secrets, not only the current files. Use two tools, because each misses things the other finds. Run `verification/publication/gate.py`; results are in [PUBLICATION_GATE.md](PUBLICATION_GATE.md)
 - [ ] Revoke and replace anything found, then rewrite the unpublished history
 - [ ] Confirm that all demonstration data is synthetic: names, orders, payments, emails and screenshots
 - [ ] Review workflow logs and uploaded artifacts for sensitive values. Once a repository is public, so are its logs

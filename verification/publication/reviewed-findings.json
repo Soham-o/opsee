@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "detect-secrets Secret Keyword",
+    "path": "docs/SYSTEM_ARCHITECTURE.md",
+    "contains": "`secrets_found`, `high_vulnerabilities` and `config_scan_high` take",
+    "reason": "documentation: the word in the policy key secrets_found is followed by ordinary text, no value"
+  },
+  {
+    "kind": "email address",
+    "path": "repos/opsee-demo-orders/tests/test_orders.py",
+    "contains": "unexpected",
+    "reason": "test input on a domain reserved for examples; the test proves it is refused"
+  }
+]

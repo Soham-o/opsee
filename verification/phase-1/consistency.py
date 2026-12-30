@@ -30,7 +30,7 @@ check("pull_request_target is not used", not any("pull_request_target" in f.read
 check("no expression inside shell code",
       not re.search(r"\$\{\{", "\n".join(re.findall(r"run: \|\n((?:          .*\n|\n)+)", workflow))))
 for f in sorted(R.glob("*/.github/workflows/ci.yml")):
-    if "OWNER/" in f.read_text() or "@" + "0" * 40 in f.read_text():
-        print(f"  open  {f.relative_to(R)}: OWNER and commit are placeholders until the repositories exist")
+    if "@" + "0" * 40 in f.read_text():
+        print(f"  open  {f.relative_to(R)}: the workflow commit is a placeholder until opsee-workflows exists")
 print(f"RESULT passed={results.count(True)} failed={results.count(False)}")
 sys.exit(0 if all(results) else 1)

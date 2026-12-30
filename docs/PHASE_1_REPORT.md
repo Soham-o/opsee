@@ -32,7 +32,7 @@ Nothing was installed or run on the laptop except Git and a syntax check. The as
 
 | Item | Why | Resolved by |
 |---|---|---|
-| The pinned base image | Docker Hub cannot be reached from the cloud workspace. The digest was read from Docker Hub's page and has not been pulled. A wrong digest fails the build | First CI run |
+| The pinned base image | The digest is confirmed by Docker Hub and by Docker's own records (see [PUBLICATION_GATE.md](PUBLICATION_GATE.md)), but it has not been pulled or built on yet | First CI run |
 | The workflow on GitHub: permissions, conditions, artifacts | Only its shell steps were run | First CI run |
 | Publishing to GHCR, and reading the digest after a push | Needs a repository and approval | First push to `main` |
 | A pull request cannot publish | Written and linted, not observed | First pull request |
@@ -55,5 +55,5 @@ FR-3.1 is therefore **not** complete.
 ## 6. Next
 
 1. Review the branch `phase-1-demo-apps`.
-2. Run the publication gate (security document, section 11). One of its two secret scanners has been run; the second has not.
-3. With approval: create the repositories, replace the `OWNER` and commit placeholders in both `ci.yml` files, and watch the first runs.
+2. Decide on the open items in [PUBLICATION_GATE.md](PUBLICATION_GATE.md).
+3. With approval: create the repositories, replace the commit placeholder in both `ci.yml` files, and watch the first runs.

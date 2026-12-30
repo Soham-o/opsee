@@ -209,7 +209,9 @@ The disk is about 476 GB, not the 256 GB in the original brief.
 
 **Owner's limits for the laptop (2026-12-30).** Work stays inside `opsee/`. Only Git, editing and single lightweight checks run there. Image builds, several services at once, databases and full test runs go to CI or a cloud workspace.
 
-**Where the repository is.** In a Windows folder, so that the folder can be shared with the assistant. This replaces the earlier advice to keep it inside WSL: file access from WSL is slower there, which does not matter while builds run elsewhere. `Projects` appears to be a Git repository itself. Do not run `git add` for `opsee` from there.
+**Where the repository is.** In a Windows folder, so that it can be shared with the assistant. This replaces the earlier advice to keep it inside WSL. File access from WSL is slower there, which does not matter while builds run elsewhere.
+
+Exact builds and folder names are left out because this document will be public.
 
 **If something is missing:** nothing is installed or changed without approval. A shortfall is recorded here with the options.
 

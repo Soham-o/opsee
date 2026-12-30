@@ -12,7 +12,7 @@ The reusable workflow that builds every OP.see demo service. OP.see trusts build
 **Calling it.** Use the full commit SHA, never a tag or branch:
 
 ```yaml
-uses: OWNER/opsee-workflows/.github/workflows/release-build.yml@<40-character commit>
+uses: Soham-o/opsee-workflows/.github/workflows/release-build.yml@<40-character commit>
 ```
 
 Anyone can call a public reusable workflow. OP.see therefore also checks which repository was built and which commit of this workflow signed the result.

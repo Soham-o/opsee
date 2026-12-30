@@ -52,10 +52,10 @@ ck('blocked rollback appears in every affected document',all('rollback_blocked' 
 rc=set(re.findall(r"'(\w+)'",re.search(r'reason_code IN \((.*?)\)',sql).group(1))); ck('rollback reasons in schema = architecture',rc==set(re.findall(r'^\| `(critical_vulnerability|scan_unavailable|no_known_good)` \|',D['SYSTEM_ARCHITECTURE.md'],re.M)))
 rd=re.findall(r"'(\w+)'",re.search(r'decision IN \((\'fix_forward.*?)\)',sql).group(1)); ck('recovery decisions in schema = API',all(x in api for x in rd) and len(rd)==3)
 ck('administrator is platform-level, others team-level',all('platform' in D[f].lower() and 'team-level' in D[f].lower() for f in ('PRD.md','API_SPECIFICATION.md','SECURITY_AND_THREAT_MODEL.md')) and 'is_platform_admin' in sql)
-ck('attestation command pins signer, signer commit, source, branch and digest',all(x in D['SECURITY_AND_THREAT_MODEL.md'] for x in ('--signer-workflow OWNER','--signer-digest WORK','--source-digest SOURCE','--source-ref refs','--repo OWNER','@sha256:DIGEST','--deny-self-hosted-runners \\')))
+ck('attestation command pins signer, signer commit, source, branch and digest',all(x in D['SECURITY_AND_THREAT_MODEL.md'] for x in ('--signer-workflow Soham-o','--signer-digest WORK','--source-digest SOURCE','--source-ref refs','--repo Soham-o','@sha256:DIGEST','--deny-self-hosted-runners \\')))
 ck('laptop commands include Compose','docker compose version' in D['INFRASTRUCTURE_AND_HOSTING.md'])
 secrets=re.findall(r'gh[ps]_\w{20,}|AKIA\w{16}|-----BEGIN',alltxt); ck('no secrets',not secrets)
-ck('no home server / personal names',not re.search(r'C:.Users|/home/',alltxt,re.I))
+ck('no local user folders in the documents',not re.search(r'C:.Users|/Users/|/home/',alltxt))
 n=0
 if not MM: print('mmdc not found: diagram checks SKIPPED, total will be lower than the recorded result')
 for f,t in D.items():
