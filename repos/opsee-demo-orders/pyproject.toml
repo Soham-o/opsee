@@ -3,6 +3,8 @@ name = "opsee-demo-orders"
 version = "0.1.0"
 description = "OP.see demo service: orders. Synthetic data only."
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "fastapi>=0.168,<1",
     "httpx2>=2.5,<3",

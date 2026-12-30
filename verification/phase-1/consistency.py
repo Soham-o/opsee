@@ -29,6 +29,8 @@ check("only the publish job can write", workflow.count(": write") == 1 and workf
 check("pull_request_target is not used", not any("pull_request_target" in f.read_text() for f in R.glob("*/.github/workflows/*.yml")))
 check("no expression inside shell code",
       not re.search(r"\$\{\{", "\n".join(re.findall(r"run: \|\n((?:          .*\n|\n)+)", workflow))))
+licences = {f.read_bytes() for f in [R.parent / "LICENSE", *(d / "LICENSE" for d in R.iterdir() if d.is_dir())]}
+check("every repository has the same licence", len(licences) == 1)
 for f in sorted(R.glob("*/.github/workflows/ci.yml")):
     if "@" + "0" * 40 in f.read_text():
         print(f"  open  {f.relative_to(R)}: the workflow commit is a placeholder until opsee-workflows exists")

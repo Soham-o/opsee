@@ -3,6 +3,8 @@ name = "opsee-demo-payments"
 version = "0.1.0"
 description = "OP.see demo service: payments. Synthetic data only."
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "fastapi>=0.168,<1",
     "prometheus-client>=0.22,<1",

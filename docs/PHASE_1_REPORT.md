@@ -21,7 +21,7 @@ Date: 2026-12-30. Status: **code complete, not finished.** The remaining steps n
 | Two real processes over HTTP, including outages | 14 of 14 | Cloud workspace |
 | Shell steps of the workflow, including attacks | 31 of 31 | Cloud workspace, **stand-in base image** |
 | Workflow lint: `actionlint`, `zizmor` (strictest setting) | No findings | Cloud workspace |
-| Consistency between repositories | 6 of 6 | Cloud workspace |
+| Consistency between repositories | 7 of 7 | Cloud workspace |
 | Idle memory of each container | 35 and 38 MB of a 96 MB limit | Cloud workspace |
 
 Commands and output are in [verification/phase-1](../verification/phase-1/README.md).
@@ -55,5 +55,5 @@ FR-3.1 is therefore **not** complete.
 ## 6. Next
 
 1. Review the branch `phase-1-demo-apps`.
-2. Decide on the open items in [PUBLICATION_GATE.md](PUBLICATION_GATE.md).
+2. The publication gate has passed: [PUBLICATION_GATE.md](PUBLICATION_GATE.md).
 3. With approval: create the repositories, replace the commit placeholder in both `ci.yml` files, and watch the first runs.

@@ -4,6 +4,7 @@
   pass  only the publish job can write
   pass  pull_request_target is not used
   pass  no expression inside shell code
-  open  opsee-demo-orders/.github/workflows/ci.yml: OWNER and commit are placeholders until the repositories exist
-  open  opsee-demo-payments/.github/workflows/ci.yml: OWNER and commit are placeholders until the repositories exist
-RESULT passed=6 failed=0
+  pass  every repository has the same licence
+  open  opsee-demo-orders/.github/workflows/ci.yml: the workflow commit is a placeholder until opsee-workflows exists
+  open  opsee-demo-payments/.github/workflows/ci.yml: the workflow commit is a placeholder until opsee-workflows exists
+RESULT passed=7 failed=0

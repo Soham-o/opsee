@@ -53,7 +53,7 @@ Phases 4 and 5 depend only on Phase 3. The default is numeric order, but they ca
 | Task | Detail |
 |---|---|
 | 2.1 | Choose and pin a Trivy image digest after checking the advisory and the image signature |
-| 2.2 | Add scans for vulnerabilities, secrets and configuration |
+| 2.2 | Add scans for vulnerabilities, secrets and configuration. First list the base image's findings by severity. If any is critical, decide between waiting for an updated image and changing the base; do not weaken the policy |
 | 2.3 | Generate a CycloneDX SBOM |
 | 2.4 | Attest provenance, SBOM, test results and scan results against the digest |
 | 2.5 | Write a verification script that applies every check in section 6.1 of the security document. Test it live against forged cases, including a call from an unregistered repository |

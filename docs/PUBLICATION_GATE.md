@@ -1,6 +1,6 @@
 # OP.see: Publication Gate
 
-Date: 2026-12-30. Status: **checks done; three owner decisions open.** Nothing has been created on GitHub or pushed.
+Date: 2026-12-30. Status: **passed, ready for the owner's decision on creating repositories.** Nothing has been created on GitHub or pushed.
 
 ## 1. Checklist
 
@@ -9,10 +9,11 @@ Date: 2026-12-30. Status: **checks done; three owner decisions open.** Nothing h
 | Complete history scanned for secrets with two tools | **Pass.** No secrets. One false alarm, explained in section 2 |
 | Anything found is revoked and removed | Nothing to revoke |
 | Demonstration data is synthetic | **Pass.** `orders` accepts only customer references that start with `SYNTHETIC-`. Orders come from a seeded generator. Tests use invented values |
-| Personal details | **Open.** See section 3 |
+| Personal details | **Pass.** Removed from every commit. See section 3 |
 | Workflow logs and artifacts | No workflow has run. The first runs must be reviewed. Recorded test output was checked and contains no private values |
 | Exported n8n workflows | None yet (Phase 4) |
-| Commit author names and email addresses | **Open.** Every commit shows "Claude". See section 4 |
+| Commit author names and email addresses | **Pass.** Every commit shows the owner with a GitHub no-reply address. See section 4 |
+| Licence | MIT, in this repository and in each folder under `repos/` |
 | `.env`, keys, dumps and state files | **Pass.** Ignored, and never present in history |
 | GitHub secret scanning and push protection | To be turned on as soon as a repository exists |
 
@@ -33,17 +34,17 @@ gitleaks was the first choice for the second tool, but it could not be installed
 - **Why it is safe:** the line contains only policy key names and allowed settings. There is no credential in it, and secretlint does not flag it.
 - **How it is handled:** listed with its reason in `verification/publication/reviewed-findings.json`. An entry covers one rule, one file and one piece of text, so a real secret added to that file would still be reported.
 
-The only other reviewed finding is a made-up address at `example.com`, a domain reserved for examples. A test uses it to prove that unexpected fields are refused.
+There are no other findings.
 
 ## 3. Personal details
 
-| Found | Where | Status |
+| Found by the check | Where | Status |
 |---|---|---|
-| The owner's first name and two private project names | A consistency script. It was meant to keep those names out of the documents | Removed from current files. **Still in history** |
-| Exact processor, Windows, WSL and tool versions, and a local folder path | Infrastructure document | Replaced by general values. **Still in history** |
-| Names of local folders | First version of the Phase 0 report | Changed since. **Still in history** |
+| The owner's first name and two private project names | A consistency script. It was meant to keep those names out of the documents | Removed from every commit. The script now looks for local user folders instead |
+| Exact processor, Windows, WSL and tool versions, and a local folder path | Infrastructure document | Replaced by general values in every commit |
+| Names of local folders | First version of the Phase 0 report | Replaced in every commit |
 
-None of these is a credential. They are still better removed before publication, because a public history cannot be taken back.
+None of these was a credential.
 
 Not found: email addresses, phone numbers, local addresses, the owner's surname, college or registration details.
 
@@ -51,22 +52,13 @@ After the rewrite, the owner's name appears as commit author, and the public acc
 
 ## 4. Commit history rewrite
 
-**Scope.** Every commit has "Claude" as author and committer. All branches start from the first commit, so all of them change: `main`, `phase-0-owner-review`, `phase-1-demo-apps` and the tag `phase-0-initial`. Every commit ID changes. No document quotes a commit ID.
+Done on 2026-12-30 with the owner's approval, before anything was published. It covered every commit on `main`, `phase-0-owner-review` and `phase-1-demo-apps`, and the tag `phase-0-initial`.
 
-Two options were rehearsed on disposable clones:
-
-| | A: author only | B: author, and remove the details in section 3 |
-|---|---|---|
-| Author, committer | Changed on every commit | Changed on every commit |
-| File contents | Identical in every commit | Only the listed details change |
-| Dates and messages | Unchanged | Unchanged |
-| Number of commits | Unchanged | One fewer: a commit that only corrected the removed folder path becomes empty |
-| Section 3 details | **Stay in public history** | Gone from every commit |
-| Checks after the rewrite | Files are identical | Phase 0 first report 16/7/36 and all current checks still pass |
-
-**Recommendation: B.** The rewrite also drops the signatures made with the assistant's key. New commits are unsigned unless the owner adds a signing key.
-
-A backup of the original history is kept outside the repository until the owner confirms the result.
+- **Author and committer** are now the owner on every commit. Dates and messages did not change.
+- **The details in section 3** were removed from every version of every file. A made-up test address was also replaced by plain text, so that the scan has no other finding.
+- **One commit disappeared.** It only corrected the folder path that was removed.
+- **All commit IDs changed.** No document quotes one.
+- Signatures made with the assistant's key were dropped. Commits are unsigned.
 
 ## 5. Base image for the first CI build
 
@@ -80,10 +72,10 @@ A backup of the original history is kept outside the repository until the owner 
 
 **Not done:** the image has not been pulled or built on. The first CI run does that.
 
-**Watch in Phase 2.** Docker Hub lists known vulnerabilities for this image. Their severity could not be read reliably. If any is critical, the policy `critical_vulnerabilities: block` will block every release until a fixed base image is available. Check this at the start of Phase 2.
+**Watch in Phase 2.** Docker Hub lists known vulnerabilities for this image. Their severity could not be read reliably. **Owner's decision:** the policy `critical_vulnerabilities: block` stays. The first CI run lists the findings by severity. If any is critical, the choice is between waiting for an updated image and changing the base image.
 
-## 6. Open decisions
+## 6. Still open
 
-1. **History rewrite:** option A or B, and confirmation of the email address.
-2. **Licence.** There is no licence file. Without one, others may view the code but have no permission to use it. MIT or Apache-2.0 are the usual choices for a portfolio.
-3. **Creating repositories.** Phase 1 needs three: `opsee-workflows`, `opsee-demo-payments` and `opsee-demo-orders`. `opsee` can follow, and `opsee-gitops` is not needed before Phase 5.
+**Creating repositories** needs the owner's separate approval. Phase 1 needs three: `opsee-workflows`, `opsee-demo-payments` and `opsee-demo-orders`. `opsee` can follow, and `opsee-gitops` is not needed before Phase 5.
+
+After the first runs, review the workflow logs and artifacts for sensitive values.
