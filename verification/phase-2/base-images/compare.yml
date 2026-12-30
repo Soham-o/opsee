@@ -1,0 +1,66 @@
+name: Compare base images (temporary branch, never merged)
+on:
+  push:
+    branches: [test/base-images]
+permissions: {}
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+jobs:
+  compare:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: slim-trixie-current, runtime: "python:3.12.16-slim-trixie@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76", builder: "python:3.12.16-slim-trixie@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76" }
+          - { name: slim-bookworm, runtime: "python:3.12-slim-bookworm", builder: "python:3.12-slim-bookworm" }
+          - { name: alpine, runtime: "python:3.12-alpine", builder: "python:3.12-alpine" }
+          - { name: distroless-debian13, runtime: "gcr.io/distroless/python3-debian13:nonroot", builder: "python:3.13-slim-trixie" }
+          - { name: chainguard, runtime: "cgr.dev/chainguard/python:latest", builder: "cgr.dev/chainguard/python:latest-dev" }
+    env:
+      TRIVY: ghcr.io/aquasecurity/trivy@sha256:2549d88efbca87517ad102cbd43e741624b5ecd04cb86fa17798774f5a80844c
+      RUNTIME: ${{ matrix.runtime }}
+      BUILDER: ${{ matrix.builder }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: payments }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: orders, repository: Soham-o/opsee-demo-orders, ref: main }
+      - name: Pull and describe
+        run: |
+          docker pull -q "$RUNTIME"; docker pull -q "$BUILDER"
+          echo "FACT digest $(docker image inspect -f '{{index .RepoDigests 0}}' "$RUNTIME")"
+          echo "FACT builder_digest $(docker image inspect -f '{{index .RepoDigests 0}}' "$BUILDER")"
+          echo "FACT created $(docker image inspect -f '{{.Created}}' "$RUNTIME")"
+          echo "FACT python $(docker run --rm --entrypoint python3 "$RUNTIME" -V)"
+          echo "FACT shell $(docker run --rm --entrypoint /bin/sh "$RUNTIME" -c 'echo yes' 2>/dev/null || echo no)"
+      - name: Build both services
+        run: |
+          for s in payments orders; do
+            docker build -q -f payments/compare/Dockerfile --build-arg "BUILDER=$BUILDER" --build-arg "RUNTIME=$RUNTIME" --build-arg "SERVICE=$s" -t "cmp-$s" "$s"
+          done
+          mkdir scan; docker save "$RUNTIME" -o scan/base.tar; docker save cmp-payments -o scan/payments.tar; docker save cmp-orders -o scan/orders.tar
+          for f in base payments orders; do echo "FACT size_$f unpacked=$(stat -c %s scan/$f.tar) compressed=$(gzip -c scan/$f.tar | wc -c)"; done
+      - name: Scan
+        run: |
+          for f in base payments orders; do
+            docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -v "$PWD/scan:/scan" "$TRIVY" \
+              image --quiet --cache-dir /scan/cache --scanners vuln --list-all-pkgs --format json --exit-code 0 --output "/scan/$f.json" --input "/scan/$f.tar"
+            jq -r --arg f "$f" '"FACT os_\($f) \(.Metadata.OS.Family) \(.Metadata.OS.Name) packages=\([.Results[]?.Packages[]?]|length) types=\([.Results[]?|"\(.Type):\([.Packages[]?]|length)"]|join(","))"' "scan/$f.json"
+            jq -r --arg f "$f" '[.Results[]?.Vulnerabilities[]?]|unique_by([.VulnerabilityID,.PkgName]) as $a|["CRITICAL","HIGH","MEDIUM","LOW","UNKNOWN"][] as $s|[$a[]|select(.Severity==$s)]|"FACT vuln_\($f) \($s) total=\(length) fixable=\(map(select((.FixedVersion//"")!=""))|length) advisories=\(map(.VulnerabilityID)|unique|length)"' "scan/$f.json"
+          done
+          echo "FACT python_pkg $(jq -r '[.Results[]?.Packages[]?|select(.Name|test("^(lib)?python3?"))|"\(.Name)=\(.Version)"]|unique|join(" ")' scan/base.json)"
+          jq -r '[.Results[]?.Vulnerabilities[]?]|unique_by([.VulnerabilityID,.PkgName])[]|select(.Severity|IN("CRITICAL","HIGH","UNKNOWN"))|"ITEM \(.Severity)|\(.VulnerabilityID)|\(.PkgName)|\(.InstalledVersion)|\(.Status//"?")|\(.FixedVersion//"-")|\((.PublishedDate//"?")[0:10])|\((.Title//.Description//"")|gsub("[\\n|]";" ")[0:110])"' scan/base.json
+      - name: Run both services together, locked down
+        run: bash payments/compare/flow.sh
+      - name: Run both test suites on this Python and C library
+        run: |
+          for s in payments orders; do
+            docker run --rm --user 0 --entrypoint /bin/sh -v "$PWD/$s:/src:ro" "$BUILDER" -c \
+              "cp -r /src /w && cd /w && python3 -m venv /v && /v/bin/pip install -q --disable-pip-version-check --require-hashes --only-binary :all: -r requirements-dev.txt && /v/bin/pytest -q -p no:cacheprovider 2>&1 | tail -4" | sed "s/^/FACT tests_$s /"
+          done

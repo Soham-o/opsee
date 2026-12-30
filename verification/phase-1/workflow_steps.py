@@ -8,7 +8,6 @@ pinned base image where Docker Hub cannot be reached.
 """
 
 import hashlib
-import json
 import os
 import pathlib
 import re
@@ -98,23 +97,6 @@ def main() -> None:
     check("missing hash", run("verify", tmp, {"EXPECTED": ""}), False, "no expected hash")
     image.write_bytes(b"swapped by another job")
     check("image swapped after testing", run("verify", tmp, {"EXPECTED": good}), False, "FAILED")
-
-    print("count (temporary vulnerability report)")
-    (tmp / "scan").mkdir()
-    def counted(report: dict) -> tuple[int, str]:
-        for name in ("base", "published"):
-            (tmp / "scan" / f"{name}.json").write_text(json.dumps(report))
-        return run("count", tmp, {"GITHUB_STEP_SUMMARY": str(tmp / "summary")})
-
-    def vuln(number: int, severity: str, fixed: str = "") -> dict[str, str]:
-        return {"VulnerabilityID": f"CVE-1-{number}", "PkgName": "p", "InstalledVersion": "1", "Severity": severity,
-                **({"FixedVersion": fixed} if fixed else {})}
-
-    found = [vuln(1, "CRITICAL"), vuln(2, "HIGH", "2"), vuln(2, "HIGH", "2"), vuln(3, "LOW")]
-    check("counts severities and fixes once each", counted({"SchemaVersion": 2, "Results": [{"Vulnerabilities": found}]}), True,
-          "CRITICAL 1 (fix available: 0), HIGH 1 (fix available: 1), MEDIUM 0 (fix available: 0), LOW 1")
-    check("image without findings", counted({"SchemaVersion": 2, "Results": [{"Target": "x"}]}), True, "CRITICAL 0")
-    check("empty scanner output is not zero findings", counted({}), False, "not a Trivy report")
 
     print("containers")
     if not shutil.which("docker") or subprocess.run(["docker", "info"], capture_output=True).returncode:

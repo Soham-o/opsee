@@ -1,0 +1,131 @@
+FACT digest python@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+FACT builder_digest python@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+FACT created 2026-12-19T03:04:49.769696706Z
+FACT python Python 3.12.16
+FACT shell yes
+FACT size_base unpacked=123722752 compressed=43253455
+FACT size_payments unpacked=135339520 compressed=46692387
+FACT size_orders unpacked=136221184 compressed=46861089
+FACT os_base debian 13.8 packages=88 types=debian:87,python-pkg:1
+FACT vuln_base CRITICAL total=0 fixable=0 advisories=0
+FACT vuln_base HIGH total=53 fixable=0 advisories=16
+FACT vuln_base MEDIUM total=92 fixable=5 advisories=63
+FACT vuln_base LOW total=72 fixable=1 advisories=37
+FACT vuln_base UNKNOWN total=42 fixable=0 advisories=34
+FACT os_payments debian 13.8 packages=103 types=debian:87,python-pkg:16
+FACT vuln_payments CRITICAL total=0 fixable=0 advisories=0
+FACT vuln_payments HIGH total=53 fixable=0 advisories=16
+FACT vuln_payments MEDIUM total=92 fixable=5 advisories=63
+FACT vuln_payments LOW total=72 fixable=1 advisories=37
+FACT vuln_payments UNKNOWN total=42 fixable=0 advisories=34
+FACT os_orders debian 13.8 packages=106 types=debian:87,python-pkg:19
+FACT vuln_orders CRITICAL total=0 fixable=0 advisories=0
+FACT vuln_orders HIGH total=53 fixable=0 advisories=16
+FACT vuln_orders MEDIUM total=92 fixable=5 advisories=63
+FACT vuln_orders LOW total=72 fixable=1 advisories=37
+FACT vuln_orders UNKNOWN total=42 fixable=0 advisories=34
+FACT python_pkg 
+ITEM HIGH|CVE-2025-69720|libncursesw6|6.5+20250216-2|affected|-|2026-03-19|ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.
+ITEM HIGH|CVE-2025-69720|libtinfo6|6.5+20250216-2|affected|-|2026-03-19|ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.
+ITEM HIGH|CVE-2025-69720|ncurses-base|6.5+20250216-2|affected|-|2026-03-19|ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.
+ITEM HIGH|CVE-2025-69720|ncurses-bin|6.5+20250216-2|affected|-|2026-03-19|ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.
+ITEM UNKNOWN|CVE-2026-107495|libssl3t64|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: When associated data (AAD) for a CCM cipher is supplied ...
+ITEM UNKNOWN|CVE-2026-107495|openssl|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: When associated data (AAD) for a CCM cipher is supplied ...
+ITEM UNKNOWN|CVE-2026-107495|openssl-provider-legacy|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: When associated data (AAD) for a CCM cipher is supplied ...
+ITEM HIGH|CVE-2026-119373|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-10-30|sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5
+ITEM HIGH|CVE-2026-119374|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-10-30|sqlite: sqlite: Arbitrary code execution via corrupted FTS5 index
+ITEM HIGH|CVE-2026-119379|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-10-30|sqlite: sqlite: Arbitrary code execution via crafted session changesets
+ITEM HIGH|CVE-2026-119586|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-10-30|sqlite: sqlite: Arbitrary command execution via .recover command
+ITEM UNKNOWN|CVE-2026-133887|libssl3t64|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: Verifying an RSA signature with X9.31 padding may deref ...
+ITEM UNKNOWN|CVE-2026-133887|openssl|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: Verifying an RSA signature with X9.31 padding may deref ...
+ITEM UNKNOWN|CVE-2026-133887|openssl-provider-legacy|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: Verifying an RSA signature with X9.31 padding may deref ...
+ITEM UNKNOWN|CVE-2026-136763|libssl3t64|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: A server that uses GOST key exchange cipher suites and  ...
+ITEM UNKNOWN|CVE-2026-136763|openssl|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: A server that uses GOST key exchange cipher suites and  ...
+ITEM UNKNOWN|CVE-2026-136763|openssl-provider-legacy|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: A server that uses GOST key exchange cipher suites and  ...
+ITEM HIGH|CVE-2026-146838|libc-bin|2.41-12+deb13u6|affected|-|2026-12-08|glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines
+ITEM HIGH|CVE-2026-146838|libc6|2.41-12+deb13u6|affected|-|2026-12-08|glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines
+ITEM UNKNOWN|CVE-2026-147836|perl-base|5.40.1-6+deb13u1|affected|-|?|Title Not Available
+ITEM UNKNOWN|CVE-2026-147837|perl-base|5.40.1-6+deb13u1|affected|-|?|Title Not Available
+ITEM HIGH|CVE-2026-154739|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-17|sqlite: SQLite: Arbitrary code execution via heap buffer overflow in FTS5 NEAR queries
+ITEM HIGH|CVE-2026-154740|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-17|sqlite: sqlite: Arbitrary code execution via heap buffer overflow in FTS5
+ITEM UNKNOWN|CVE-2026-159445|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite before 3.55.0 contains a NULL pointer dereference vulnerability ...
+ITEM UNKNOWN|CVE-2026-159446|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite 3.46.0 before 3.55.0 contains a heap buffer over-read vulnerabi ...
+ITEM UNKNOWN|CVE-2026-159448|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite before 3.55.0 contains a NULL pointer dereference vulnerability ...
+ITEM UNKNOWN|CVE-2026-159449|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite 3.40.0 before 3.55.0 contains an integer overflow vulnerability ...
+ITEM UNKNOWN|CVE-2026-159451|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite 3.31.0 before 3.55.0 contains an uncontrolled recursion vulnera ...
+ITEM UNKNOWN|CVE-2026-159452|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite before 3.55.0 built with FTS5 contains a heap buffer overflow v ...
+ITEM UNKNOWN|CVE-2026-159456|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite before 3.55.0 built with SQLITE_ENABLE_RBU contains an integer  ...
+ITEM UNKNOWN|CVE-2026-159459|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite before 3.55.0 contains a heap buffer over-read in expertBestInd ...
+ITEM UNKNOWN|CVE-2026-159460|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite 3.54.0 before 3.55.0 contains a NULL pointer dereference in dis ...
+ITEM UNKNOWN|CVE-2026-159502|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite before 3.55.0 contains a stack exhaustion vulnerability in sele ...
+ITEM UNKNOWN|CVE-2026-159503|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite 3.13.0 before 3.55.0 built with the session extension contains  ...
+ITEM UNKNOWN|CVE-2026-159504|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-24|SQLite before 3.55.0 built with FTS5 contains an out-of-bounds read vu ...
+ITEM UNKNOWN|CVE-2026-161338|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-29|SQLite through 3.55.0 contains a use-after-free and heap buffer overfl ...
+ITEM UNKNOWN|CVE-2026-161339|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-29|SQLite through 3.55.0 contains a use-after-free vulnerability in the F ...
+ITEM UNKNOWN|CVE-2026-162305|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-30|SQLite through 3.55.0 built with the R-Tree extension contains an out- ...
+ITEM UNKNOWN|CVE-2026-162306|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-30|SQLite through 3.55.0 built with FTS5 contains a use-after-free vulner ...
+ITEM UNKNOWN|CVE-2026-162307|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-30|SQLite through 3.55.0 built with FTS3 or FTS4 contains a heap-based bu ...
+ITEM UNKNOWN|CVE-2026-162312|libsqlite3-0|3.46.1-7+deb13u2|affected|-|2026-12-30|SQLite through 3.55.0 contains a heap buffer over-read vulnerability i ...
+ITEM HIGH|CVE-2026-16742|libsystemd0|257.13-1~deb13u1|affected|-|2026-08-10|systemd: systemd-homed: Local privilege escalation via missing home-record signature verification
+ITEM HIGH|CVE-2026-16742|libudev1|257.13-1~deb13u1|affected|-|2026-08-10|systemd: systemd-homed: Local privilege escalation via missing home-record signature verification
+ITEM HIGH|CVE-2026-54369|libacl1|2.3.2-2+b1|affected|-|2026-06-29|acl: Symlink traversal privilege escalation via libacl functions
+ITEM UNKNOWN|CVE-2026-72896|libssl3t64|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: An application that installs a CCM key before setting t ...
+ITEM UNKNOWN|CVE-2026-72896|openssl|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: An application that installs a CCM key before setting t ...
+ITEM UNKNOWN|CVE-2026-72896|openssl-provider-legacy|3.5.10-1~deb13u1|affected|-|2026-12-29|Issue summary: An application that installs a CCM key before setting t ...
+ITEM HIGH|CVE-2026-76642|bsdutils|1:2.41.5-0+deb13u1|affected|-|2026-09-03|util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks
+ITEM HIGH|CVE-2026-76642|libblkid1|2.41.5-0+deb13u1|affected|-|2026-09-03|util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks
+ITEM HIGH|CVE-2026-76642|liblastlog2-2|2.41.5-0+deb13u1|affected|-|2026-09-03|util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks
+ITEM HIGH|CVE-2026-76642|libmount1|2.41.5-0+deb13u1|affected|-|2026-09-03|util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks
+ITEM HIGH|CVE-2026-76642|libsmartcols1|2.41.5-0+deb13u1|affected|-|2026-09-03|util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks
+ITEM HIGH|CVE-2026-76642|libuuid1|2.41.5-0+deb13u1|affected|-|2026-09-03|util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks
+ITEM HIGH|CVE-2026-76642|login|1:4.16.0-2+really2.41.5-0+deb13u1|affected|-|2026-09-03|util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks
+ITEM HIGH|CVE-2026-76642|mount|2.41.5-0+deb13u1|affected|-|2026-09-03|util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks
+ITEM HIGH|CVE-2026-76642|util-linux|2.41.5-0+deb13u1|affected|-|2026-09-03|util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks
+ITEM HIGH|CVE-2026-78408|bsdutils|1:2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority
+ITEM HIGH|CVE-2026-78408|libblkid1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority
+ITEM HIGH|CVE-2026-78408|liblastlog2-2|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority
+ITEM HIGH|CVE-2026-78408|libmount1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority
+ITEM HIGH|CVE-2026-78408|libsmartcols1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority
+ITEM HIGH|CVE-2026-78408|libuuid1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority
+ITEM HIGH|CVE-2026-78408|login|1:4.16.0-2+really2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority
+ITEM HIGH|CVE-2026-78408|mount|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority
+ITEM HIGH|CVE-2026-78408|util-linux|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority
+ITEM HIGH|CVE-2026-78409|bsdutils|1:2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks
+ITEM HIGH|CVE-2026-78409|libblkid1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks
+ITEM HIGH|CVE-2026-78409|liblastlog2-2|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks
+ITEM HIGH|CVE-2026-78409|libmount1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks
+ITEM HIGH|CVE-2026-78409|libsmartcols1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks
+ITEM HIGH|CVE-2026-78409|libuuid1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks
+ITEM HIGH|CVE-2026-78409|login|1:4.16.0-2+really2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks
+ITEM HIGH|CVE-2026-78409|mount|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks
+ITEM HIGH|CVE-2026-78409|util-linux|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks
+ITEM HIGH|CVE-2026-78410|bsdutils|1:2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redire
+ITEM HIGH|CVE-2026-78410|libblkid1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redire
+ITEM HIGH|CVE-2026-78410|liblastlog2-2|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redire
+ITEM HIGH|CVE-2026-78410|libmount1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redire
+ITEM HIGH|CVE-2026-78410|libsmartcols1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redire
+ITEM HIGH|CVE-2026-78410|libuuid1|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redire
+ITEM HIGH|CVE-2026-78410|login|1:4.16.0-2+really2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redire
+ITEM HIGH|CVE-2026-78410|mount|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redire
+ITEM HIGH|CVE-2026-78410|util-linux|2.41.5-0+deb13u1|affected|-|2026-09-02|util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redire
+ITEM HIGH|CVE-2026-91094|dpkg|1.22.22|affected|-|2026-11-13|dpkg: dpkg: Arbitrary file modification or deletion via symlink traversal in quilt packages
+ITEM HIGH|CVE-2026-9538|perl-base|5.40.1-6+deb13u1|fix_deferred|-|2026-05-26|perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size
+ITEM UNKNOWN|TEMP-0000000-071C74|liblzma5|5.8.1-1+deb13u2|affected|-|?|[GHSA-vhhh-g38j-pr8q: LZMA2 encoder data corruption]
+ITEM UNKNOWN|TEMP-0000000-402D17|libseccomp2|2.6.0-2|affected|-|?|[GHSA-4q85-33p6-j5g6: Incorrect 64-bit comparison merge in libseccomp can weaken seccomp filters]
+ITEM UNKNOWN|TEMP-0000000-414660|libseccomp2|2.6.0-2|affected|-|?|[GHSA-35x7-vh54-jvqf: Incorrect accumulator reloads when comparing arguments can lead to erroneous actions]
+ITEM UNKNOWN|TEMP-0000000-43231F|libseccomp2|2.6.0-2|affected|-|?|[GHSA-2hqh-5c36-grrm: Oversized seccomp filters can trigger libseccomp heap corruption]
+ITEM UNKNOWN|TEMP-0000000-6EAC3E|liblzma5|5.8.1-1+deb13u2|affected|-|?|[GHSA-6237-3fq8-r2hg: x86 filter deadlock and data corruption]
+ITEM UNKNOWN|TEMP-0000000-AE2C66|libseccomp2|2.6.0-2|affected|-|?|[GHSA-84vx-jqqr-h4f2: Unmatched seccomp transaction rejections can result in a segmentation fault]
+ITEM UNKNOWN|TEMP-0000000-BA0480|liblzma5|5.8.1-1+deb13u2|affected|-|?|[GHSA-jvh7-x64f-69mg: Threaded encoder reinitialization bugs]
+ITEM UNKNOWN|TEMP-0000000-ED49F3|libseccomp2|2.6.0-2|affected|-|?|[GHSA-q75f-27j4-2h7j: Missing syscall-number load in BPF filter can bypass seccomp restrictions]
+ITEM UNKNOWN|TEMP-0000000-F88C7E|libseccomp2|2.6.0-2|affected|-|?|[GHSA-qxh5-4cq9-6mjx: Crafted seccomp rules can trigger an infinite loop in libseccomp]
+ITEM UNKNOWN|TEMP-0000000-FCA4C0|libseccomp2|2.6.0-2|affected|-|?|[GHSA-46fr-jh49-xvhx: Oversized seccomp filters can trigger libseccomp double free]
+FACT user_payments 10001:10001 readonly=true
+FACT memory_payments 38.8MiB / 96MiB
+FACT user_orders 10001:10001 readonly=true
+FACT memory_orders 45.02MiB / 96MiB
+FACT flow pass
+FACT tests_payments ..................................                                       [100%]
+FACT tests_payments 34 passed in 0.43s
+FACT tests_orders .........................................                                [100%]
+FACT tests_orders 41 passed in 0.65s

@@ -1,10 +1,11 @@
   pass  runtime.py is identical in both services
   pass  orders tests against the interface payments publishes now
   pass  both services use one base image, pinned by digest
-  pass  only the publish job can write
+  pass  only publish and sign can write, each with its own rights
+  pass  both services pin the same workflow commit
   pass  pull_request_target is not used
   pass  no expression inside shell code
   pass  required checks are exactly the jobs that run on a pull request
   pass  CI has no path filter, so required checks always report
   pass  every repository has the same licence
-RESULT passed=9 failed=0
+RESULT passed=10 failed=0

@@ -37,9 +37,24 @@ Last updated: 2026-12-30. Current phase: **1, code complete; waiting for reposit
 - [x] 1.8 `main` protected in all three repositories
 - [x] **Phase 1 accepted by the project owner** (2026-12-30)
 
+## Phase 2: Security and artifact evidence
+
+- [x] Failing test blocks the image and the merge, shown live
+- [x] 2.8 The 42 unknown findings identified
+- [x] 2.9 Base images compared; waiver design proposed
+- [ ] 2.9 Base image chosen (**owner**)
+- [x] 2.2, 2.3 Scan, policy and SBOM written; shown live on pull requests
+- [x] 2.6 Deliberately vulnerable image blocked in CI, never published
+- [x] 2.10 Workflow lint written
+- [ ] `opsee-workflows` pull request merged (**owner**)
+- [ ] 2.4 First signed evidence (**owner confirms, then merges**)
+- [ ] 2.5 Our own evidence verified live
+- [ ] 2.5a Replacing evidence tried in a real run
+- [ ] 2.7 Report sizes measured
+- [ ] New required checks (**owner**)
+
 ## Later phases
 
-- [ ] Phase 2: Security and artifact evidence
 - [ ] Phase 3: Release control plane
 - [ ] Phase 4: n8n automation
 - [ ] Phase 5: GitOps deployment
@@ -59,3 +74,4 @@ Last updated: 2026-12-30. Current phase: **1, code complete; waiting for reposit
 | 2026-12-30 | `opsee-workflows`, `opsee-demo-payments` and `opsee-demo-orders` published. First CI runs passed. Base image: 0 critical, 53 high, 42 unrated ([PHASE_1_REPORT.md](PHASE_1_REPORT.md)) |
 | 2026-12-30 | `main` protected in the three published repositories, read back and compared with the stored definitions. Owner decided: unknown severity needs approval |
 | 2026-12-30 | Phase 1 accepted. Backup of the original history deleted at the owner's request |
+| 2026-12-30 | Phase 2 started with standing approval. Failing-test proof and base image comparison done; scanning, signing and verification written; three pull requests open ([PHASE_2_REPORT.md](PHASE_2_REPORT.md)) |

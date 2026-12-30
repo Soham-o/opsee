@@ -21,7 +21,7 @@ Date: 2026-12-30. Status: **accepted by the owner on 2026-12-30.** The repositor
 | Two real processes over HTTP, including outages | 14 of 14 | Cloud workspace |
 | Shell steps of the workflow, including attacks | 31 of 31 | Cloud workspace, **stand-in base image** |
 | Workflow lint: `actionlint`, `zizmor` (strictest setting) | No findings | Cloud workspace |
-| Consistency between repositories | 9 of 9 | Cloud workspace |
+| Consistency between repositories | 9 of 9 (at the time) | Cloud workspace |
 | Idle memory of each container | 35 and 38 MB of a 96 MB limit | Cloud workspace |
 
 Commands and output are in [verification/phase-1](../verification/phase-1/README.md).

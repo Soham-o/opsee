@@ -13,3 +13,5 @@
 `results/` holds the actual output of the recorded run.
 
 The recorded container run used `BASE_IMAGE=opsee-standin:py312`, a stand-in made from the cloud workspace's own Python 3.12, because Docker Hub cannot be reached from there. It shows that the Dockerfiles and the start-up check work. It does **not** show that the pinned base image works. The first CI run must do that.
+
+The tests of the scan policy, signing and evidence checks are in `repos/opsee-workflows/tests` and run in that repository's CI.

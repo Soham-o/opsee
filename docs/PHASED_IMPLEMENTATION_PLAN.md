@@ -60,8 +60,9 @@ Phases 4 and 5 depend only on Phase 3. The default is numeric order, but they ca
 | 2.5a | Pass report hashes as job outputs and prove that a caller's job cannot replace a report before signing |
 | 2.6 | Keep a deliberately vulnerable image on a test branch for AC-2 and AC-3 |
 | 2.7 | Measure report sizes and update the retention estimate |
-| 2.8 | Identify the 42 findings of unknown severity from the first run (report expires 2027-01-29) |
+| 2.8 | Identify the 42 findings of unknown severity (done from a second scan; compare with the first run's report when the owner attaches it) |
 | 2.9 | Reduce unfixed Debian findings (53 high, 42 unknown). First evaluate a smaller base image. For what remains, design documented waivers with a reason, an owner and an expiry date. They can cover only findings that need approval, **never a `block` rule such as critical vulnerabilities**, and an expired waiver counts as no waiver |
+| 2.9a | Find a way to cover the Python interpreter itself, which Trivy does not see in the official images |
 | 2.10 | Add a light workflow lint (`actionlint`, `zizmor`) to `opsee-workflows`, then make it a required check there |
 
 **Tests:** verification succeeds for a good image and fails for a wrong signer, unregistered caller, unreviewed workflow commit, wrong branch, wrong source commit, wrong digest, self-hosted runner and missing attestation.

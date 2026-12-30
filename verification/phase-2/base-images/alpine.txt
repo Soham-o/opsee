@@ -1,0 +1,41 @@
+FACT digest python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+FACT builder_digest python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+FACT created 2026-12-16T02:52:46.206191461Z
+FACT python Python 3.12.16
+FACT shell yes
+FACT size_base unpacked=51311104 compressed=17684682
+FACT size_payments unpacked=63775744 compressed=21357634
+FACT size_orders unpacked=64657408 compressed=21518693
+FACT os_base alpine 3.25.1 packages=39 types=alpine:38,python-pkg:1
+FACT vuln_base CRITICAL total=0 fixable=0 advisories=0
+FACT vuln_base HIGH total=4 fixable=4 advisories=2
+FACT vuln_base MEDIUM total=11 fixable=11 advisories=7
+FACT vuln_base LOW total=4 fixable=4 advisories=2
+FACT vuln_base UNKNOWN total=1 fixable=1 advisories=1
+FACT os_payments alpine 3.25.1 packages=54 types=alpine:38,python-pkg:16
+FACT vuln_payments CRITICAL total=0 fixable=0 advisories=0
+FACT vuln_payments HIGH total=4 fixable=4 advisories=2
+FACT vuln_payments MEDIUM total=11 fixable=11 advisories=7
+FACT vuln_payments LOW total=4 fixable=4 advisories=2
+FACT vuln_payments UNKNOWN total=1 fixable=1 advisories=1
+FACT os_orders alpine 3.25.1 packages=57 types=alpine:38,python-pkg:19
+FACT vuln_orders CRITICAL total=0 fixable=0 advisories=0
+FACT vuln_orders HIGH total=4 fixable=4 advisories=2
+FACT vuln_orders MEDIUM total=11 fixable=11 advisories=7
+FACT vuln_orders LOW total=4 fixable=4 advisories=2
+FACT vuln_orders UNKNOWN total=1 fixable=1 advisories=1
+FACT python_pkg 
+ITEM HIGH|CVE-2026-119586|sqlite-libs|3.54.1-r0|fixed|3.54.1-r1|2026-10-30|sqlite: sqlite: Arbitrary command execution via .recover command
+ITEM HIGH|CVE-2026-124747|busybox|1.38.0-r9|fixed|1.38.0-r12|2026-11-10|busybox: Heap buffer overflow in wget FTP resume when the resume offset exceeds the reported file size
+ITEM HIGH|CVE-2026-124747|busybox-binsh|1.38.0-r9|fixed|1.38.0-r12|2026-11-10|busybox: Heap buffer overflow in wget FTP resume when the resume offset exceeds the reported file size
+ITEM HIGH|CVE-2026-124747|ssl_client|1.38.0-r9|fixed|1.38.0-r12|2026-11-10|busybox: Heap buffer overflow in wget FTP resume when the resume offset exceeds the reported file size
+ITEM UNKNOWN|CVE-2026-155441|krb5-libs|1.22.4-r0|fixed|1.22.5-r0|2026-12-20|In MIT krb5 (aka Kerberos 5) 1.22.4, an authenticated attacker ca ...
+FACT user_payments 10001:10001 readonly=true
+FACT memory_payments 35.5MiB / 96MiB
+FACT user_orders 10001:10001 readonly=true
+FACT memory_orders 41.9MiB / 96MiB
+FACT flow pass
+FACT tests_payments ..................................                                       [100%]
+FACT tests_payments 34 passed in 0.54s
+FACT tests_orders .........................................                                [100%]
+FACT tests_orders 41 passed in 0.80s

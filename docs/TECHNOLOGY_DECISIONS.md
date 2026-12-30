@@ -214,10 +214,23 @@ Everything else in the brief is kept.
 
 **Copied `runtime.py`.** The two services share 270 lines of operational code by copying it, and a check keeps the copies equal. A shared package would need publishing and versioning for two small demos.
 
+### ADR-017: Choices made while building Phase 2
+
+**One attestation action.** `actions/attest` signs provenance, SBOM and our own statements. The separate provenance and SBOM actions were folded into it.
+
+**Policy before publishing.** A blocked image never reaches the registry. "Needs approval" is a mark, not an approval; until Phase 3 nothing acts on it and nothing is deployed.
+
+**Own statement types.** Test and scan results use the types `https://github.com/Soham-o/opsee-workflows/predicate/test-result/v1` and `.../scan-result/v1`.
+
+**Compare, do not only verify.** The script lets `gh` check the signature and then compares every identity in the certificate with known values. Each refusal names its reason, and an outage is an error, never "missing" or "good".
+
+**Forged evidence is not created.** Every signature stays in a public log for ever. Live tests judge genuine evidence against changed expectations.
+
 ## 4. Known limitations
 
 | Limitation | Effect |
 |---|---|
+| Trivy does not see a Python interpreter compiled into the base image | A low count for the official Python images says nothing about Python itself |
 | Single node, no high availability | OP.see stops when the laptop stops; it resumes through reconciliation |
 | Demo services keep data in memory | Lost on restart; run one replica of each until task 5.1a |
 | Public repositories only | Code, workflow logs and CI reports are visible to everyone |
