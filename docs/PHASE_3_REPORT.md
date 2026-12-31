@@ -10,7 +10,7 @@ The control plane: policy engine, both state machines, intake, evidence, approva
 
 | Check | Result |
 |---|---|
-| Tests on a real PostgreSQL 16 with the real job queue | 195 of 195 |
+| Tests on a real PostgreSQL 16 with the real job queue | 196 of 196 |
 | Coverage | 95% overall; policy engine and state machines 100% including branches |
 | Random sequences of 16 kinds of events, 60 sequences per run | None reached a commit without the approvals the policy asked for |
 | Every endpoint against 11 kinds of callers (more than 400 combinations) | Only the specified ones are let in |

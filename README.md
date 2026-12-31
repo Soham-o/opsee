@@ -1,6 +1,10 @@
 # OP.see
 
-**OP.see decides whether a build may reach production, and keeps the proof.** It takes a build from GitHub Actions, checks the signatures that show who really built it, applies a written policy, asks a person when the policy says so, deploys through Git, watches the new version, and goes back if it is bad. Every step ends up in an audit trail that shows if somebody changes it later.
+**OP.see decides whether a build may reach production, and keeps the proof.**
+
+**The problem:** a green pipeline does not say who really built an image, whether it is still safe today, or who allowed it. Those answers are usually spread over logs and chats, and they are missing when something goes wrong.
+
+**What OP.see does:** it checks the signatures of every build from GitHub Actions, applies a written policy, asks a person when the policy says so, deploys through Git, watches the new version, and goes back if it is bad. Every step ends up in an audit trail that shows if somebody changes it later.
 
 [![CI](https://github.com/Soham-o/opsee/actions/workflows/ci.yml/badge.svg)](https://github.com/Soham-o/opsee/actions/workflows/ci.yml) · Python, FastAPI, PostgreSQL · React, TypeScript · Sigstore, Trivy, Argo CD, Prometheus, n8n · MIT
 
@@ -11,13 +15,15 @@
 
 ## Repository map
 
-| Repository | Role | Who may write to `main` |
+| Repository | Role | Trust boundary |
 |---|---|---|
-| **opsee** (you are here) | The control plane: policy, approvals, audit trail, dashboard | Pull request |
-| [opsee-workflows](https://github.com/Soham-o/opsee-workflows) | The one trusted build: test, scan, publish, sign | Pull request |
-| [opsee-demo-payments](https://github.com/Soham-o/opsee-demo-payments) | Demo service: payments | Pull request |
-| [opsee-demo-orders](https://github.com/Soham-o/opsee-demo-orders) | Demo service: orders, calls payments | Pull request |
-| [opsee-gitops](https://github.com/Soham-o/opsee-gitops) | What should run in each environment | Pull request, and the App `opsee-deployer` for image digests |
+| **opsee** (you are here) | The control plane: policy, approvals, audit trail, dashboard | Decides. Its API never holds a key that can deploy |
+| [opsee-workflows](https://github.com/Soham-o/opsee-workflows) | The one trusted build: test, scan, publish, sign | The only place whose signatures count, and only at a reviewed commit |
+| [opsee-demo-payments](https://github.com/Soham-o/opsee-demo-payments) | Demo service: payments | Read only for OP.see. Cannot change how it is built |
+| [opsee-demo-orders](https://github.com/Soham-o/opsee-demo-orders) | Demo service: orders, calls payments | The same |
+| [opsee-gitops](https://github.com/Soham-o/opsee-gitops) | What should run in each environment | The only place `opsee-deployer` can write to |
+
+`main` is protected in all five: changes need a pull request and green checks.
 
 **Why five and not one?** GitHub gives Apps their permissions per repository.
 
@@ -25,6 +31,20 @@
 - **The key that reads cannot deploy.** `opsee-reader` can only read, and only the two demo services.
 - **A service cannot change how it is built.** It calls `opsee-workflows` at one reviewed commit, and OP.see refuses every other commit.
 - **No loops.** A deployment is a commit in `opsee-gitops`, so it never starts a new build.
+
+## Key engineering highlights
+
+| | Verified result |
+|---|---|
+| **Least privilege** | Two GitHub Apps: one can only read two repositories, the other can only write to one. Permissions read back from GitHub |
+| **Evidence, not trust** | 6 kinds of evidence per image. When one trusted value is changed, the genuine evidence is refused: 7 of 7 variants |
+| **Policy as code** | 9 rules decide before any environment. The policy engine and state machines have 100% branch coverage |
+| **Tests** | 196 component tests on a real PostgreSQL; 30 acceptance and failure tests on a real, disposable cluster |
+| **Speed** | 334 webhooks per second, 95% answered within 86 ms |
+| **Recovery** | 9 injected failures, each finished its release within the limit of 10 minutes |
+| **Known vulnerabilities** | None in OP.see's own Python and npm packages (`pip-audit`, `npm audit`). Trivy finds none in both demo images; Grype finds 11 medium and 4 low in their Python interpreter |
+
+Where the numbers come from: [test report](docs/PHASE_8_REPORT.md), [Phase 2](docs/PHASE_2_REPORT.md), [Phase 3](docs/PHASE_3_REPORT.md).
 
 ## How it fits together
 
@@ -124,7 +144,7 @@ From one run in a cloud workspace, not from real use. Drawn by [a script](verifi
 | | |
 |---|---|
 | ✅ **With the real GitHub** | Signed images of both services. OP.see signed in, found six real builds, called four signed ones eligible and blocked two unsigned ones |
-| ✅ **Tested on a disposable cluster,** with stand-ins for GitHub | Approval, deployment, bad version and way back, somebody else's change, a crash of the worker and the database: 30 of 30 tests |
+| ✅ **Tested end to end on a disposable cluster,** with stand-ins for GitHub | Approval, deployment, bad version and way back, somebody else's change, a crash of the worker and the database: 30 of 30 tests |
 | ⬜ **Still open** | A deployment with the real accounts. A message through n8n to a real chat. A security review by somebody independent |
 
 One person built this with an AI assistant. No AI takes part in any decision OP.see makes. All details: [progress](docs/PROGRESS.md).
