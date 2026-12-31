@@ -17,7 +17,7 @@ Little memory, or keys that were never used? Follow [first-test.md](first-test.m
 
 ## 2. GitHub (only the owner can do this)
 
-Never put a key into a chat, a ticket or Git. The folder `secrets/` is ignored by Git. The commands are for PowerShell, in the folder `opsee`. First: `New-Item -ItemType Directory -Force secrets`.
+Never put a key into a chat, a ticket or Git. Replace `<...>` completely, brackets included. The folder `secrets/` is ignored by Git. The commands are for PowerShell, in the folder `opsee`. First: `New-Item -ItemType Directory -Force secrets`.
 
 ### 2.1 The repository `opsee-gitops`
 

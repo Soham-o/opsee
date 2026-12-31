@@ -10,6 +10,7 @@ import base64
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -63,6 +64,9 @@ def check_app(name: str, env: dict[str, str]) -> None:
     variable, file, permissions, repositories = APPS[name]
     key = HERE / "secrets" / file
     if not say(bool(env.get(variable)) and key.is_file(), f"{name}: App ID in .env and key in secrets/{file}"):
+        return
+    if not re.fullmatch("[0-9]+", env[variable]):
+        say(False, f"{name}: {variable} in .env must be only digits, without brackets or quotes")
         return
     proof = signed(env[variable], key)
     if not say(bool(proof), f"{name}: openssl can use the key"):

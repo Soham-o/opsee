@@ -1,6 +1,6 @@
 # OP.see: Progress
 
-Last updated: 2026-12-31. **Phase 2 is accepted. Phases 3 to 8 are built and fully tested in the cloud; what is open needs the owner, the laptop or the real keys.**
+Last updated: 2026-12-31. **Phase 2 is accepted. Phases 3 to 8 are built and tested in the cloud, and OP.see judged real builds on the owner's laptop. Open: the first real deployment, live messages through n8n, and the owner's acceptance.**
 
 ## Phase 0: Architecture and infrastructure planning
 
@@ -64,14 +64,15 @@ Everything below ran in a cloud workspace or in GitHub Actions. "Open" means tha
 - [x] **Phase 3** Control plane, API, worker, dashboard, container ([report](PHASE_3_REPORT.md))
   - [x] Real builds, signatures and scans judged correctly by OP.see's own code
   - [x] `opsee-reader` App and OAuth App created by the owner
-  - [ ] Open: first start with the real Apps ([first-test.md](runbooks/first-test.md))
+  - [x] First start with the real Apps and sign-in on the owner's laptop: 4 signed builds eligible, 2 unsigned blocked
   - [x] Grype decided by the owner: CI only for v1, inside OP.see later (ADR-024)
 - [x] **Phase 4** Eight n8n workflows, tested in a real n8n ([report](PHASE_4_REPORT.md))
   - [x] Set up from Docker Compose with `make messages`; bot created by the owner
-  - [ ] Open: first real message
+  - [x] The bot delivers a direct test message
+  - [ ] Open: first message through n8n
 - [x] **Phase 5** Chart, Argo CD, network and image rules, rollback, drift, tested on a real disposable cluster ([report](PHASE_5_REPORT.md))
   - [x] `opsee-gitops` published and protected; `opsee-deployer` App created by the owner
-  - [ ] Open: first real write by the App; k3d on the laptop
+  - [ ] Open: **first real deployment** (write by `opsee-deployer`, Argo CD, k3d). Codespaces declined by the owner on 2026-12-31
 - [x] **Phase 6** Metrics, alerts, traces, health per version ([report](PHASE_6_REPORT.md))
   - [x] Memory metric in the published services
   - [x] Data for every dashboard panel confirmed in a real Prometheus
@@ -80,7 +81,7 @@ Everything below ran in a cloud workspace or in GitHub Actions. "Open" means tha
   - [x] Live rulesets of all four repositories equal the code
   - [ ] Open: import and apply
 - [x] **Phase 8** Acceptance, failure, load, backup and security tests with stand-ins ([report](PHASE_8_REPORT.md))
-  - [ ] Open: the same with real GitHub, setup test by another person, video, portfolio page
+  - [ ] Open: everything after the decision with real accounts, setup test by another person, video, portfolio page
 
 **Closed, not needed:** archiving the old `vulnerability-report` artifact. All 42 unrated findings were reproduced and named on the same base image ([Phase 2 report](PHASE_2_REPORT.md)), and both services left that base image.
 
@@ -106,3 +107,4 @@ No phase from 3 to 8 has been accepted by the owner yet.
 | 2026-12-31 | Phase 2 accepted and closed: check merged and passing from `main`, new images with the memory metric, Grype digest confirmed. Setup guide written out step by step |
 | 2026-12-31 | `opsee-gitops` published and protected. OP.see judged the real signed images. n8n set up from Compose. All live rulesets equal the OpenTofu code. Complete test suite repeated |
 | 2026-12-31 | Dashboards looked at in the real Grafana, one axis corrected. Before the first real start: OP.see now looks back seven days instead of one, the example no longer deploys by itself, and `tools/check_keys.py` tests the keys without Docker |
+| 2026-12-31 | First real run on the owner's laptop, without a cluster: keys, sign-in, six real builds judged as expected. First Dependabot update of `orders` merged and its signed image checked from `main`. Codespaces declined; the first real deployment stays open |

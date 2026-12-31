@@ -126,7 +126,7 @@ Designed, not built: [WAIVER_DESIGN.md](WAIVER_DESIGN.md).
 
 **The first live check failed, and the fault was ours.** [Both](https://github.com/Soham-o/opsee-workflows/actions/runs/52879271813) [runs](https://github.com/Soham-o/opsee-workflows/actions/runs/52879273998) ended with `verifying with issuer "sigstore.dev"`, exit code 2. A reusable workflow signs with its own identity, and `gh` has to be told which one. Without that, it looks for a signer in the calling repository. The script refused genuine evidence; it never accepted wrong evidence. The accepted results above come from the correction in [pull request 3](https://github.com/Soham-o/opsee-workflows/pull/3), run from its branch. OP.see's own copy had the same fault and is corrected too. The stand-in for `gh` in our tests had been more tolerant than the real one; it now refuses in the same way.
 
-**Personal address.** The merge commit `44e0135` in `opsee-workflows` shows the owner's personal e-mail address, because GitHub used the account's setting at that time and this was not checked first. The owner decided to leave it: removing it would need a rewrite of public history. The two later merges use the no-reply address.
+**Personal address.** One early merge commit shows the owner's personal e-mail address, because GitHub used the account's setting at that time and this was not checked first. The owner decided to leave it: removing it would need a rewrite of public history. The two later merges use the no-reply address.
 
 ### After the correction was merged
 
@@ -145,6 +145,18 @@ Designed, not built: [WAIVER_DESIGN.md](WAIVER_DESIGN.md).
 The correction is commit `b98590a2e6d191adfb95e50bd786e9c58f59cda0` in `opsee-workflows`; both of its checks pass on `main`. The two older images were checked again from there: [`payments`](https://github.com/Soham-o/opsee-workflows/actions/runs/52882387686), [`orders`](https://github.com/Soham-o/opsee-workflows/actions/runs/52882389704), both accepted.
 
 The metric is higher than the container's own figure because it also counts files shared with the system, such as program code. The limit applies to the container's figure.
+
+### After the first Dependabot update
+
+`orders` [pull request 1](https://github.com/Soham-o/opsee-demo-orders/pull/1) changes only the type hints used in tests. Merged on 2026-12-31 as `f9bd33048f2a817e01ae647d6c7abe2ab96fb98c`, with all four required checks.
+
+| | `orders` |
+|---|---|
+| Run on `main` | [52904917825](https://github.com/Soham-o/opsee-demo-orders/actions/runs/52904917825) |
+| Image digest | `sha256:9d022fce4679fad14badc7dc3c537aae4f3d67fb79fbb03ce6179f025871ef8f` |
+| Critical, high, unknown; medium, low; secrets | 0, 0, 0; 11, 4; 0 |
+| Public log | 4662092228, 4662093055, 4662093793, 4662094626 |
+| Checked from `main` of `opsee-workflows` | [Accepted](https://github.com/Soham-o/opsee-workflows/actions/runs/52905885964), 7 of 7 refused |
 
 ### The Grype digest
 

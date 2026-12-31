@@ -1,6 +1,6 @@
 # OP.see: Phase 8 Report
 
-Date: 2026-12-31. Status: **technical validation done; repeated in full on 2026-12-31 after all corrections. The run with the real GitHub Apps, the setup test by another person, the video and publication are open.**
+Date: 2026-12-31. Status: **technical validation done; repeated in full on 2026-12-31 after all corrections. OP.see also ran with the real GitHub Apps on the owner's laptop, up to the decision. The first real deployment, live messages through n8n, the setup test by another person, the video and publication are open.**
 
 ## Acceptance criteria
 
@@ -14,9 +14,18 @@ Date: 2026-12-31. Status: **technical validation done; repeated in full on 2026-
 
 **Separation of duties.** The approver in these tests is a second *test account*. This shows that the rule works. It is **not** an independent review by a second person.
 
-**Partly shown with real GitHub data:** a real build of each service was read, checked and judged by OP.see's own code, and refused when the trusted commit was changed (AC-1 up to the decision, AC-8). See the [Phase 3 report](PHASE_3_REPORT.md).
+**Shown with the real GitHub (2026-12-31, on the owner's laptop, reported by the owner):** sign-in; finding builds without webhooks; AC-1 up to the decision, for four signed builds; and unsigned builds blocked. A changed trusted commit was refused with the same real evidence in the workspace (AC-8). See the [Phase 3 report](PHASE_3_REPORT.md).
 
-**The final run:** 192 component tests (189 in the complete run, three added after it) (95% coverage), 30 cluster tests, 16 n8n tests, 6 OpenTofu tests, 4 tests of the plan gate, 6 dashboard tests, the alert rules, and 60, 35 and 42 tests in the published repositories. All passed.
+## Open: the first real deployment
+
+**No version has been deployed with the real accounts yet.** The owner decided on 2026-12-31 not to use GitHub Codespaces for this, and the laptop does not have the memory for the cluster. So these parts are proven only with stand-ins, by 30 cluster tests and 16 n8n tests:
+
+- `opsee-deployer` writes a digest to the real `opsee-gitops`
+- Argo CD reads it and the real images run in the cluster
+- Health check, rollback and drift with real versions
+- A message from OP.see through n8n to Telegram
+
+**The final run:** 195 component tests (95% coverage; the last six were added after the complete run, and all component tests were repeated), 30 cluster tests, 16 n8n tests, 6 OpenTofu tests, 4 tests of the plan gate, 6 dashboard tests, the alert rules, and 60, 35 and 42 tests in the published repositories. All passed.
 
 ## Failure simulation
 
@@ -54,7 +63,7 @@ A backup made while OP.see was running was restored into an empty database. Row 
 | Secrets, personal details and author identity in all files and commits | 0 open findings, 1 known false alarm |
 | Code against the security document | Three gaps found and closed: sign-in age for production decisions was 60 minutes instead of 30, refused sign-ins were not recorded, health addresses had no host list |
 
-Threats that depend on the real GitHub Apps (T-1, T-2, T-14, T-15, T-21 to T-23) are covered by tests of the rules, not by a live attempt.
+Threats that depend on the real GitHub Apps (T-1, T-2, T-14, T-15, T-21 to T-23) are covered by tests of the rules, not by a live attack. The permissions of both Apps were read back from GitHub and are the planned ones.
 
 **This review was done by the same assistant that wrote the code.** Somebody independent should look at `access.py`, `deploy.py` and the workflows before real use.
 
@@ -62,7 +71,7 @@ Threats that depend on the real GitHub Apps (T-1, T-2, T-14, T-15, T-21 to T-23)
 
 | Requirement | State |
 |---|---|
-| NFR-8, 8 GB limit | Measured in the cloud only |
+| NFR-8, 8 GB limit | Measured in the cloud only. OP.see alone ran on the laptop; its memory was not recorded |
 | NFR-9, new developer in 30 minutes | Not tested |
 | FR-9.1, AI summaries (optional) | Not built. No AI is involved in any decision |
 | 8.5, 8.6 setup test, video, portfolio page | Open, for the owner |

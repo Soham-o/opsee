@@ -1,6 +1,6 @@
 # OP.see: Phase 4 Report
 
-Date: 2026-12-31. Status: **built and tested in a real n8n 2.49.9, and set up from Docker Compose.** No message has gone to a real channel.
+Date: 2026-12-31. Status: **built and tested in a real n8n 2.49.9, and set up from Docker Compose.** The bot works, but no message has gone from n8n to Telegram yet.
 
 ## What exists
 
@@ -42,6 +42,6 @@ Node 24 needed; workflows must be published after the ones they call; reminders 
 
 ## For the owner to know
 
-- **Telegram** was chosen by the owner. It is free and works on a phone. The bot is still to be connected. Another channel changes one workflow.
+- **Telegram** was chosen by the owner. It is free and works on a phone. The owner's bot delivered a direct test message on 2026-12-31. Sending through n8n is still open: the laptop did not have the memory for both. Another channel changes one workflow.
 - The comparison of signatures runs in n8n's JavaScript, so equal timing cannot be promised. n8n listens on this computer only.
 - n8n is asked not to send usage data. During the test it still tried to reach `api.n8n.io`.

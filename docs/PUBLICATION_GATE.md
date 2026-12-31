@@ -1,6 +1,6 @@
 # OP.see: Publication Gate
 
-Date: 2026-12-30. Status: **passed. Three repositories were created on 2026-12-30 with the owner's approval.** `opsee` itself is still local.
+Date: 2026-12-30. Status: **passed. Three repositories were created on 2026-12-30 with the owner's approval.** `opsee` itself was checked again on 2026-12-31 for its own publication, see section 7.
 
 ## 1. Checklist
 
@@ -77,3 +77,14 @@ Done on 2026-12-30 with the owner's approval, before anything was published. It 
 ## 6. After publication
 
 Each published repository started with one clean commit, checked by the same gate before the push. The logs of the first runs were checked for credentials and personal details; none were found. Publishing `opsee` needs separate approval and a new run of this gate.
+
+## 7. `opsee` itself, 2026-12-31
+
+| Item | Result |
+|---|---|
+| Every version of every file and all commit messages, both scanners | 0 open findings; the one known false alarm from section 2 |
+| Author and committer of every commit | The owner's no-reply address |
+| `.env`, `secrets/`, `config/setup.yaml` | Ignored, never in the history |
+| Personal e-mail addresses in any version of any file | None |
+
+Only `main` is meant to be pushed. The working branches are contained in it. Publication needs the owner's formal acceptance of Phases 3 to 8. The CI of this repository has not run on GitHub yet; its commands passed in the workspace, except for the container job, whose image was built on the owner's laptop.

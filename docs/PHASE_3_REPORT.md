@@ -1,6 +1,6 @@
 # OP.see: Phase 3 Report
 
-Date: 2026-12-31. Status: **built and tested; it judged our real, signed images correctly. Not yet run with the GitHub Apps.**
+Date: 2026-12-31. Status: **built and tested; it judged our real, signed images correctly. It also ran on the owner's laptop with the real GitHub Apps and sign-in.**
 
 ## What exists
 
@@ -10,7 +10,7 @@ The control plane: policy engine, both state machines, intake, evidence, approva
 
 | Check | Result |
 |---|---|
-| Tests on a real PostgreSQL 16 with the real job queue | 192 of 192 |
+| Tests on a real PostgreSQL 16 with the real job queue | 195 of 195 |
 | Coverage | 95% overall; policy engine and state machines 100% including branches |
 | Random sequences of 16 kinds of events, 60 sequences per run | None reached a commit without the approvals the policy asked for |
 | Every endpoint against 11 kinds of callers (more than 400 combinations) | Only the specified ones are let in |
@@ -40,6 +40,23 @@ On 2026-12-31 OP.see's own code judged the two images that GitHub had built and 
 | As it is | Six kinds of evidence verified, 9 of 9 rules pass, **eligible** | The same |
 | The trusted workflow commit differs in one digit | Five kinds invalid, **blocked** | The same |
 
+## First real run, on the owner's laptop
+
+2026-12-31, OP.see alone: database, API and worker from the real image, no cluster, no n8n. The owner ran it by the [first test](runbooks/first-test.md) and reported these results; the assistant did not see the run.
+
+| Part | Result |
+|---|---|
+| `tools/check_keys.py` | Both Apps and the sign-in are accepted by GitHub. Permissions and repositories are exactly the planned ones |
+| Sign-in through the real OAuth App | Pass |
+| The worker found the builds by itself, as `opsee-reader` | 6 builds of 2 services |
+| `gh` and Trivy in the worker, against the internet | Pass, for all 6 |
+| 4 signed builds: `orders` 2 and 3, `payments` 2 and 3 | 6 of 6 kinds of evidence, 9 of 9 rules, **eligible** |
+| 2 unsigned builds from Phase 1: `orders` 1, `payments` 1 | 1 of 6 kinds of evidence, **blocked** |
+
+The scan of the old `orders` image showed 54 high and 23 unrated findings. On 2026-12-30 it was 53 and 42. The vulnerability database is updated all the time, which probably explains this; it was not examined.
+
+Nothing was deployed and nothing was written to `opsee-gitops`. The memory in use was not recorded.
+
 **What the scan does not see.** Trivy found nothing in both images, but it says nothing about the Python interpreter, where Grype finds 11 medium and 4 low entries in CI. Grype stays in CI for v1. **The owner decided to add it to OP.see after v1**, because a serious finding in Python that becomes known after the build would not be noticed in a running version ([ADR-024](TECHNOLOGY_DECISIONS.md)).
 
 **Space:** the scanner's database needs about 1.9 GB on disk.
@@ -66,6 +83,5 @@ On 2026-12-31 OP.see's own code judged the two images that GitHub had built and 
 
 ## Not proven
 
-- Sign-in, webhooks and the sign-in of the two Apps at the real GitHub. The owner created the Apps on 2026-12-31; their keys are only on the owner's laptop and were not used by the assistant.
-- The worker's container running `gh` and Trivy against the internet by itself. Commands and answers are proven separately, as described above.
-- The image on its real Alpine base. It was built on a stand-in; for Alpine, all 46 Python packages were confirmed to exist.
+- Webhooks from the real GitHub. They are switched off on purpose; OP.see looks at GitHub every two minutes.
+- A write by `opsee-deployer`. It belongs to the first real deployment ([Phase 8 report](PHASE_8_REPORT.md)).

@@ -121,6 +121,19 @@ def test_good_keys_pass_and_nothing_is_changed(place: tuple[pathlib.Path, GitHub
                         ("DELETE", "/installation/token"), ("POST", "/login/oauth/access_token")}  # fmt: skip
 
 
+@pytest.mark.parametrize("wrong", ["<1>", "Iv23abc", "1 2"])
+def test_an_app_id_that_is_not_a_number_is_named_before_github_is_asked(place: tuple[pathlib.Path, GitHub], wrong: str) -> None:
+    folder, hub = place
+    (folder / ".env").write_text(
+        f"OPSEE_OAUTH_CLIENT_ID=c\nOPSEE_READER_APP_ID={wrong}\nOPSEE_DEPLOYER_APP_ID=2\n", encoding="utf-8"
+    )
+    code, text = check(place)
+    assert code == 1
+    assert "FAIL opsee-reader: OPSEE_READER_APP_ID in .env must be only digits" in text
+    assert "1 things are wrong" in text
+    assert ("POST", "/app/installations/1/access_tokens") not in hub.methods
+
+
 def test_each_mistake_is_named(place: tuple[pathlib.Path, GitHub]) -> None:
     folder, hub = place
     hub.permissions["1"]["contents"] = "write"

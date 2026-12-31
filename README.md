@@ -14,6 +14,20 @@ It takes a build from GitHub Actions, checks who really built it, applies a writ
 | Does it work? | Health, error rate and speed of exactly this version |
 | What if it fails? | Back to the last good version, unless that one has become dangerous. Then a person decides |
 
+## What is proven, and what is not
+
+| | |
+|---|---|
+| Works with the real GitHub | Signed images of both demo services; OP.see signed in, found six real builds, called four signed ones eligible and blocked two unsigned ones |
+| Tested on a real, disposable cluster with stand-ins for GitHub | Approval, deployment, failed version and way back, somebody else's change, crash of every part: 30 of 30 tests |
+| Not done yet | A deployment with the real accounts, and a message through n8n to a real chat |
+
+One person built this with an AI assistant. Approvals of one's own work are marked as such, and nobody independent has reviewed the security. Details: [progress](docs/PROGRESS.md), [test report](docs/PHASE_8_REPORT.md).
+
+The other parts are public too: [build workflow](https://github.com/Soham-o/opsee-workflows), [payments](https://github.com/Soham-o/opsee-demo-payments), [orders](https://github.com/Soham-o/opsee-demo-orders), [desired state](https://github.com/Soham-o/opsee-gitops).
+
+![Grafana with both demo services](docs/images/grafana/services.png)
+
 ## Start
 
 [Setup](docs/runbooks/setup.md) · [When something is wrong](docs/runbooks/operations.md) · [Backup](docs/runbooks/backup.md)
