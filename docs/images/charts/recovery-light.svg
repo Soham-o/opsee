@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 432" role="img" aria-label="Time to finish the release after a part came back" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13">
+<rect width="800" height="432" fill="#ffffff"/>
+<text x="24" y="32" font-size="17" font-weight="600" fill="#191919">Time to finish the release after a part came back</text>
+<text x="24" y="53" fill="#666666">One run on a disposable test cluster, with stand-ins for GitHub. Shorter is better.</text>
+<line x1="230.0" x2="230.0" y1="96" y2="384" stroke="#e4e4e4"/>
+<text x="230.0" y="404" text-anchor="middle" fill="#666666">0</text>
+<line x1="315.0" x2="315.0" y1="96" y2="384" stroke="#e4e4e4"/>
+<text x="315.0" y="404" text-anchor="middle" fill="#666666">100</text>
+<line x1="400.0" x2="400.0" y1="96" y2="384" stroke="#e4e4e4"/>
+<text x="400.0" y="404" text-anchor="middle" fill="#666666">200</text>
+<line x1="485.0" x2="485.0" y1="96" y2="384" stroke="#e4e4e4"/>
+<text x="485.0" y="404" text-anchor="middle" fill="#666666">300</text>
+<line x1="570.0" x2="570.0" y1="96" y2="384" stroke="#e4e4e4"/>
+<text x="570.0" y="404" text-anchor="middle" fill="#666666">400</text>
+<line x1="655.0" x2="655.0" y1="96" y2="384" stroke="#e4e4e4"/>
+<text x="655.0" y="404" text-anchor="middle" fill="#666666">500</text>
+<line x1="740.0" x2="740.0" y1="96" y2="384" stroke="#e4e4e4"/>
+<text x="740.0" y="404" text-anchor="middle" fill="#666666">600</text>
+<text x="216" y="404" text-anchor="end" fill="#666666">seconds</text>
+<text x="216" y="116" text-anchor="end" fill="#191919">Worker killed during a commit</text>
+<path d="M230 103h162.6a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-162.6z" fill="#257de0"/>
+<text x="404.6" y="116" fill="#191919">196</text>
+<text x="216" y="148" text-anchor="end" fill="#191919">GitHub</text>
+<path d="M230 135h16.4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-16.4z" fill="#257de0"/>
+<text x="258.4" y="148" fill="#191919">24</text>
+<text x="216" y="180" text-anchor="end" fill="#191919">Worker</text>
+<path d="M230 167h16.4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-16.4z" fill="#257de0"/>
+<text x="258.4" y="180" fill="#191919">24</text>
+<text x="216" y="212" text-anchor="end" fill="#191919">Argo CD server</text>
+<path d="M230 199h14.7a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-14.7z" fill="#257de0"/>
+<text x="256.7" y="212" fill="#191919">22</text>
+<text x="216" y="244" text-anchor="end" fill="#191919">Redis</text>
+<path d="M230 231h14.7a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-14.7z" fill="#257de0"/>
+<text x="256.7" y="244" fill="#191919">22</text>
+<text x="216" y="276" text-anchor="end" fill="#191919">Argo CD controller</text>
+<path d="M230 263h13.0a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-13.0z" fill="#257de0"/>
+<text x="255.0" y="276" fill="#191919">20</text>
+<text x="216" y="308" text-anchor="end" fill="#191919">PostgreSQL, stopped</text>
+<path d="M230 295h13.0a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-13.0z" fill="#257de0"/>
+<text x="255.0" y="308" fill="#191919">20</text>
+<text x="216" y="340" text-anchor="end" fill="#191919">Argo CD repository server</text>
+<path d="M230 327h12.1a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-12.1z" fill="#257de0"/>
+<text x="254.2" y="340" fill="#191919">19</text>
+<text x="216" y="372" text-anchor="end" fill="#191919">Prometheus</text>
+<path d="M230 359h5.3a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-5.3z" fill="#257de0"/>
+<text x="247.3" y="372" fill="#191919">11</text>
+<line x1="740.0" x2="740.0" y1="96" y2="384" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="732.0" y="116" text-anchor="end" fill="#666666">Limit 600 s</text>
+</svg>

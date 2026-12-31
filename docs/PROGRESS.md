@@ -81,7 +81,7 @@ Unless a line says otherwise, everything below ran in a cloud workspace or in Gi
   - [x] Live rulesets of all four repositories equal the code
   - [ ] Open: import and apply
 - [x] **Phase 8** Acceptance, failure, load, backup and security tests with stand-ins ([report](PHASE_8_REPORT.md))
-  - [ ] Open: everything after the decision with real accounts, setup test by another person, video, portfolio page
+  - [ ] Open: everything after the decision with real accounts, setup test by another person, video
 
 **Closed, not needed:** archiving the old `vulnerability-report` artifact. All 42 unrated findings were reproduced and named on the same base image ([Phase 2 report](PHASE_2_REPORT.md)), and both services left that base image.
 
@@ -109,3 +109,4 @@ Unless a line says otherwise, everything below ran in a cloud workspace or in Gi
 | 2026-12-31 | Dashboards looked at in the real Grafana, one axis corrected. Before the first real start: OP.see now looks back seven days instead of one, the example no longer deploys by itself, and `tools/check_keys.py` tests the keys without Docker |
 | 2026-12-31 | First real run on the owner's laptop, without a cluster: keys, sign-in, six real builds judged as expected. First Dependabot update of `orders` merged and its signed image checked from `main`. Codespaces declined; the first real deployment stays open |
 | 2026-12-31 | **Phases 3 to 8 accepted by the owner.** `opsee` published; first CI run green; `main` protected ([PUBLICATION_GATE.md](PUBLICATION_GATE.md), section 7) |
+| 2026-12-31 | Public pages of all five repositories: common navigation, diagrams, real pictures of the dashboard, charts drawn from the stored results |
