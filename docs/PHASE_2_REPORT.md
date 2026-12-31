@@ -184,4 +184,4 @@ Set on 2026-12-31 and read back. All accept results from GitHub Actions only (15
 
 ## 9. Open
 
-Nothing blocks Phase 2. Two Dependabot proposals wait for the owner: `types-jsonschema` in `opsee-demo-orders` (pull request 1) and `types-pyyaml` in `opsee-workflows` (pull request 2).
+Nothing blocks Phase 2. The Dependabot proposal for `types-pyyaml` in `opsee-workflows` was merged on 2026-12-31 (`075506ecbc97c29d87b21a23c3de79d93d53eecc`); both checks pass on `main`. The one for `types-jsonschema` in `opsee-demo-orders` (pull request 1) waits for a rebase, because it was tested before `Scan and policy` became a required check.

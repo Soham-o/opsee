@@ -68,6 +68,10 @@ def test_compose_gives_each_part_only_its_own_secrets() -> None:
     services = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))["services"]
     assert "deployer_app" not in services["api"]["secrets"]  # the part that faces the browser cannot write to Git
     assert "owner_url" not in services["api"]["secrets"] + services["worker"]["secrets"]
+    # The bot's token reaches only the short-lived import, which has no network; n8n then keeps it encrypted.
+    assert [name for name, s in services.items() if "telegram_bot" in s.get("secrets", [])] == ["n8n-setup"]
+    assert services["n8n-setup"]["network_mode"] == "none"
+    assert services["n8n-setup"]["image"] == services["n8n"]["image"]
     for name, service in services.items():
         for port in service.get("ports", []):
             assert port.startswith("127.0.0.1:"), name

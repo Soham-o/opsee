@@ -18,7 +18,10 @@ admin: ## Make GITHUB_ID the first administrator
 setup: ## Apply config/setup.yaml and the policies
 	docker compose run --rm -v ./config:/config:ro migrate admin setup /config/setup.yaml
 
-automation: ## Start n8n and import the workflows (see docs/runbooks/setup.md first)
+messages: secrets ## Connect n8n to OP.see and Telegram, then start it (needs secrets/telegram_bot and secrets/telegram_chat)
+	docker compose --profile automation stop n8n
+	docker compose run --rm -T migrate admin machine-token > secrets/opsee_access.new && mv secrets/opsee_access.new secrets/opsee_access
+	docker compose --profile automation run --rm n8n-setup
 	docker compose --profile automation up -d n8n
 
 monitoring: ## Start Grafana and Jaeger
@@ -43,4 +46,4 @@ check: ## Lint, types and tests (needs Python 3.12 and PostgreSQL)
 	ruff format --check src tests && ruff check src tests && mypy && pytest --cov=opsee --cov-branch --cov-fail-under=80
 	cd dashboard && npm test && npm run build
 
-.PHONY: help secrets up admin setup automation monitoring cluster traffic audit backup down check
+.PHONY: help secrets up admin setup messages monitoring cluster traffic audit backup down check

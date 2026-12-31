@@ -1,6 +1,6 @@
 # OP.see: Phase 8 Report
 
-Date: 2026-12-31. Status: **technical validation done with stand-ins for GitHub. The run with real GitHub, the setup test by another person, the video and publication are open.**
+Date: 2026-12-31. Status: **technical validation done; repeated in full on 2026-12-31 after all corrections. The run with the real GitHub Apps, the setup test by another person, the video and publication are open.**
 
 ## Acceptance criteria
 
@@ -13,6 +13,10 @@ Date: 2026-12-31. Status: **technical validation done with stand-ins for GitHub.
 | AC-14 self-approval | Pass | – | Open |
 
 **Separation of duties.** The approver in these tests is a second *test account*. This shows that the rule works. It is **not** an independent review by a second person.
+
+**Partly shown with real GitHub data:** a real build of each service was read, checked and judged by OP.see's own code, and refused when the trusted commit was changed (AC-1 up to the decision, AC-8). See the [Phase 3 report](PHASE_3_REPORT.md).
+
+**The final run:** 189 component tests (95% coverage), 30 cluster tests, 16 n8n tests, 6 OpenTofu tests, 4 tests of the plan gate, 6 dashboard tests, the alert rules, and 60, 35 and 42 tests in the published repositories. All passed.
 
 ## Failure simulation
 
@@ -31,11 +35,11 @@ Each part hung for at least 12 seconds during a release. It still accepted conne
 
 | | 95th percentile | Target |
 |---|---:|---:|
-| Webhooks, 20 at once (187 per second) | 187 ms | 1,000 ms |
-| Slowest read (approval list), 10 at once | 176 ms | 300 ms |
-| Release page data, 10 at once | 145 ms | 300 ms |
+| Webhooks, 20 at once (334 per second) | 86 ms | 1,000 ms |
+| Slowest read (release page data), 10 at once | 101 ms | 300 ms |
+| Approval list, 10 at once | 95 ms | 300 ms |
 
-Checking all 12,667 audit entries took 0.10 seconds. The API used 94 MB.
+Checking all 12,667 audit entries took 0.08 seconds. The API used 94 MB.
 
 ## Backup
 

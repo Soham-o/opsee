@@ -1,6 +1,6 @@
 # OP.see: Progress
 
-Last updated: 2026-12-31. **Phase 2 is accepted. Phases 3 to 8 are built and tested with stand-ins; what is open needs the owner.**
+Last updated: 2026-12-31. **Phase 2 is accepted. Phases 3 to 8 are built and fully tested in the cloud; what is open needs the owner, the laptop or the real keys.**
 
 ## Phase 0: Architecture and infrastructure planning
 
@@ -59,18 +59,24 @@ Last updated: 2026-12-31. **Phase 2 is accepted. Phases 3 to 8 are built and tes
 
 ## Phases 3 to 8: built and tested without the owner's accounts
 
-Everything below ran in a cloud workspace. "Open" means that it needs the owner, a real account or the laptop.
+Everything below ran in a cloud workspace or in GitHub Actions. "Open" means that it needs the owner, a real account or the laptop.
 
 - [x] **Phase 3** Control plane, API, worker, dashboard, container ([report](PHASE_3_REPORT.md))
-  - [ ] Open: `opsee-reader` App and OAuth App; first real run, scan and signature check
+  - [x] Real builds, signatures and scans judged correctly by OP.see's own code
+  - [x] `opsee-reader` App and OAuth App created by the owner
+  - [ ] Open: first start with the real Apps; decision on Grype inside OP.see (ADR-024)
 - [x] **Phase 4** Eight n8n workflows, tested in a real n8n ([report](PHASE_4_REPORT.md))
-  - [ ] Open: message channel and bot
+  - [x] Set up from Docker Compose with `make messages`; bot created by the owner
+  - [ ] Open: first real message
 - [x] **Phase 5** Chart, Argo CD, network and image rules, rollback, drift, tested on a real disposable cluster ([report](PHASE_5_REPORT.md))
-  - [ ] Open: `opsee-gitops` repository, `opsee-deployer` App, k3d on the laptop
+  - [x] `opsee-gitops` published and protected; `opsee-deployer` App created by the owner
+  - [ ] Open: first real write by the App; k3d on the laptop
 - [x] **Phase 6** Metrics, alerts, traces, health per version ([report](PHASE_6_REPORT.md))
   - [x] Memory metric in the published services
+  - [x] Data for every dashboard panel confirmed in a real Prometheus
   - [ ] Open: Grafana seen by a person
 - [x] **Phase 7** GitHub settings as code, plan gate ([report](PHASE_7_REPORT.md))
+  - [x] Live rulesets of all four repositories equal the code
   - [ ] Open: import and apply
 - [x] **Phase 8** Acceptance, failure, load, backup and security tests with stand-ins ([report](PHASE_8_REPORT.md))
   - [ ] Open: the same with real GitHub, setup test by another person, video, portfolio page
@@ -93,3 +99,4 @@ No phase from 3 to 8 has been accepted by the owner yet.
 | 2026-12-31 | Alpine chosen; demo pull requests show 0 critical, high and unrated findings. Phases 3 to 8 built and tested in the cloud on separate commits (branch `phase-3-control-plane`). Nothing merged, signed, published or applied |
 | 2026-12-31 | Three pull requests merged; first public signatures; live check found and corrected a fault in our own check; required checks set. `opsee` synchronised once to the laptop ([PHASE_2_REPORT.md](PHASE_2_REPORT.md)) |
 | 2026-12-31 | Phase 2 accepted and closed: check merged and passing from `main`, new images with the memory metric, Grype digest confirmed. Setup guide written out step by step |
+| 2026-12-31 | `opsee-gitops` published and protected. OP.see judged the real signed images. n8n set up from Compose. All live rulesets equal the OpenTofu code. Complete test suite repeated |

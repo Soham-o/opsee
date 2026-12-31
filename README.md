@@ -29,7 +29,7 @@ It takes a build from GitHub Actions, checks who really built it, applies a writ
 | Messages: n8n workflows. They inform and can decide nothing | `automation/n8n` |
 | Monitoring: Prometheus, Grafana, Jaeger | `observability` |
 | GitHub settings and the local cluster | `infra` |
-| The published repositories, and the prepared `opsee-gitops` | `repos` |
+| Copies of the four published repositories | `repos` |
 | Tests on a real cluster, failure and load tests | `verification` |
 
 Read next: [architecture](docs/SYSTEM_ARCHITECTURE.md), [security](docs/SECURITY_AND_THREAT_MODEL.md), [decisions](docs/TECHNOLOGY_DECISIONS.md), [progress and what is not proven](docs/PROGRESS.md).

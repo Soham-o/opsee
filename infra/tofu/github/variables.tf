@@ -15,16 +15,27 @@ variable "phase_2_checks" {
   description = "Require the checks added in Phase 2. On since 2026-12-31, when they were set on GitHub. A new copy of the project switches it off until the workflows that report them are merged."
 }
 
-variable "create_gitops_repository" {
+variable "manage_gitops" {
   type        = bool
-  default     = false
-  description = "Create opsee-gitops. Needs the owner's approval."
+  default     = true
+  description = "Include opsee-gitops and the protection of its main branch. The owner created the repository by hand on 2026-12-31; gitops_ruleset_id takes it over."
+}
+
+variable "gitops_ruleset_id" {
+  type        = number
+  default     = 30947633
+  description = "Number of the ruleset \"Protect main\" in opsee-gitops, once it exists. OpenTofu then takes over the repository and the ruleset instead of creating them."
 }
 
 variable "deployer_app_id" {
   type        = number
-  default     = null
-  description = "GitHub App ID of opsee-deployer. It may write image digests to opsee-gitops without a pull request."
+  default     = 6476200 # public, like every App ID
+  description = "GitHub App ID of opsee-deployer. It may write image digests to opsee-gitops without a pull request. No person may."
+
+  validation {
+    condition     = var.deployer_app_id == null || try(var.deployer_app_id > 0, false)
+    error_message = "This is the App ID, a positive number."
+  }
 }
 
 variable "import_existing" {

@@ -1,6 +1,6 @@
 """Creates ./secrets with random values. Existing files are never changed. The folder is ignored by Git.
 
-Values that come from elsewhere (GitHub App keys, the OAuth client, the Argo CD token) start as empty files.
+Values that come from elsewhere (GitHub App keys, the OAuth client, the Argo CD token, the Telegram bot) start as empty files.
 """
 
 import pathlib
@@ -8,7 +8,7 @@ import secrets
 
 FOLDER = pathlib.Path(__file__).parents[1] / "secrets"
 RANDOM = ("database_password", "service_password", "reader_webhook", "deployer_webhook", "event_key", "grafana_admin")
-EMPTY = ("oauth_client", "reader_app.pem", "deployer_app.pem", "argocd_access")
+EMPTY = ("oauth_client", "reader_app.pem", "deployer_app.pem", "argocd_access", "telegram_bot", "telegram_chat", "opsee_access")
 
 
 def write(name: str, value: str) -> str:

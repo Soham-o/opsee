@@ -270,11 +270,21 @@ Everything else in the brief is kept.
 
 **Limit.** An event is marked as sent after the message left. A crash in between sends it twice; it is never lost.
 
+### ADR-024: The Python interpreter is checked in CI, and should be checked by OP.see too
+
+**Context.** OP.see scans every image itself with Trivy, once before the decision and again every day. Trivy lists installed packages. It says nothing about a Python that was compiled into the base image, and that is where all 15 known findings of our images are today. Grype sees them, but runs only in CI.
+
+**What this means.** A build with a critical interpreter finding never gets signed: CI blocks it. But if a critical finding in Python becomes known **after** the build, OP.see's daily scan does not notice it in a running version, and a rollback to that version would not be refused.
+
+**Decision for v1.** Grype stays in CI. The gap is written down here, in the known limitations and in the Phase 3 report.
+
+**Recommended next.** Run the same pinned Grype in the worker and count its findings in the same policy, as CI does. Cost: a second vulnerability database to download and keep up to date, and more memory while scanning. This needs the owner's decision.
+
 ## 4. Known limitations
 
 | Limitation | Effect |
 |---|---|
-| Trivy does not see a Python interpreter compiled into the base image | Covered in CI by Grype since Phase 2. **OP.see's own scan uses Trivy only**, so it repeats this gap; the signed CI result is the only place where interpreter findings appear |
+| Trivy does not see a Python interpreter compiled into the base image | Covered in CI by Grype since Phase 2. **OP.see's own scan uses Trivy only**, so a finding in Python that becomes known after the build is not noticed ([ADR-024](#adr-024-the-python-interpreter-is-checked-in-ci-and-should-be-checked-by-opsee-too)) |
 | Single node, no high availability | OP.see stops when the laptop stops; it resumes through reconciliation |
 | Demo services keep data in memory | Lost on restart; run one replica of each until task 5.1a |
 | Public repositories only | Code, workflow logs and CI reports are visible to everyone |

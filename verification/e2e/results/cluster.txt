@@ -1,16 +1,17 @@
 # Final run of everything on a real cluster, 2026-12-31: k3s v1.37.3, Argo CD v3.6.6, Prometheus 3.16.0, Jaeger 2.22.0, PostgreSQL 16
-recovered after 176 s
-recovery took 20 s
-found after 24 s
-{"production_deployments": 5, "failed_changes": 2, "median_lead_time_seconds": 64.236393, "median_recovery_seconds": 43.770041000000006, "recoveries": 2, "self_approvals": 0, "period_days": 30, "deployments_per_week": 1.17, "change_failure_rate": 0.4}
-github: succeeded after 21 s
-argocd-controller: succeeded after 23 s
+recovered after 196 s
+recovery took 24 s
+found after 14 s
+{"production_deployments": 5, "failed_changes": 2, "median_lead_time_seconds": 68.260213, "median_recovery_seconds": 48.548524, "recoveries": 2, "self_approvals": 0, "period_days": 30, "deployments_per_week": 1.17, "change_failure_rate": 0.4}
+github: succeeded after 24 s
+argocd-controller: succeeded after 20 s
 argocd-server: succeeded after 22 s
 argocd-repo: succeeded after 19 s
-redis: succeeded after 20 s
-prometheus: succeeded after 9 s
-worker: succeeded after 19 s
-database: succeeded after 16 s
-rebuilt after 14 s
+redis: succeeded after 22 s
+prometheus: succeeded after 11 s
+worker: succeeded after 24 s
+database: succeeded after 20 s
+rebuilt after 20 s
 restored and checked: {"rows": {"releases": 21, "deployments": 31, "evidence": 134, "policy_evaluations": 58, "approval_requests": 9, "approval_decisions": 8, "incidents": 4, "recovery_decisions": 1, "audit_events": 491}, "audit_intact": true}
-30 passed in 997.48s (0:16:37)
+
+30 passed in 1039.10s (0:17:19)

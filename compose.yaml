@@ -101,6 +101,7 @@ services:
       N8N_PERSONALIZATION_ENABLED: "false"
       N8N_RUNNERS_ENABLED: "true"
       N8N_SECURE_COOKIE: "false" # reached through http://localhost only
+      N8N_LISTEN_ADDRESS: 0.0.0.0 # the default is IPv6 and fails where Docker has none; the port below stays on 127.0.0.1
       GENERIC_TIMEZONE: UTC
       N8N_USER_FOLDER: /data
     ports: ["127.0.0.1:5678:5678"]
@@ -110,6 +111,28 @@ services:
     cap_drop: [ALL]
     mem_limit: 768m
     logging: *logging
+
+  n8n-setup: # puts the workflows from Git and their credentials into n8n: make messages
+    profiles: [setup]
+    depends_on: { n8n-files: { condition: service_completed_successfully } }
+    image: n8nio/n8n:2.49.9@sha256:ad0b4e4601b7bdc1bcf21aa19532001536e6db37410854a5bd8558351f08eeea
+    entrypoint: [node, /setup/setup.mjs]
+    environment:
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_USER_FOLDER: /data
+      OPSEE_URL: http://api:8080
+      OPSEE_PUBLIC_URL: ${OPSEE_PUBLIC_URL:-http://localhost:8080}
+      CHAT_ID_FILE: /run/secrets/telegram_chat
+      CHANNEL_KEY_FILE: /run/secrets/telegram_bot
+      EVENT_KEY_FILE: /run/secrets/event_key
+      OPSEE_ACCESS_FILE: /run/secrets/opsee_access
+    secrets: [telegram_chat, telegram_bot, event_key, opsee_access]
+    volumes: [automation:/data, "./automation/n8n:/setup:ro"]
+    network_mode: none # it only writes to n8n's own database
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 768m
 
   grafana:
     profiles: [monitoring]
@@ -154,3 +177,6 @@ secrets:
   argocd_access: { file: ./secrets/argocd_access }
   event_key: { file: ./secrets/event_key }
   grafana_admin: { file: ./secrets/grafana_admin }
+  telegram_bot: { file: ./secrets/telegram_bot }
+  telegram_chat: { file: ./secrets/telegram_chat }
+  opsee_access: { file: ./secrets/opsee_access }

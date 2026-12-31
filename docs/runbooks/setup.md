@@ -79,12 +79,11 @@ Set `OPSEE_PROMETHEUS_URL=http://host.docker.internal:30090` in `.env` and run `
 
 ### 4.2 Connect it to n8n
 
-This needs OP.see running (part 1).
+This needs OP.see running (part 1) and the two files from 4.1. Nothing else has to be installed.
 
-1. As administrator, create a machine token with the scopes `approvals:read` and `notifications:receipt` (`POST /api/v1/tokens`).
-2. `make automation`, open `http://localhost:5678` once to create the n8n owner.
-3. Run `automation/n8n/setup.py` with the variables named at its top. **Known gap:** it needs Python and the `n8n` command in one place with the `/data` volume. The n8n container has no Python, so this step does not work from Compose yet. It was tested with n8n installed directly.
-4. Set `OPSEE_N8N_URL=http://n8n:5678` in `.env`, then `docker compose restart n8n worker`.
+1. `make messages`. It makes a new token for n8n (90 days; the old one stops working), puts the workflows and their credentials into n8n, and starts it. Run it again after changing the bot, or before the token ends.
+2. Open `http://localhost:5678` once and create the n8n owner, so that nobody else on this computer can.
+3. Put `OPSEE_N8N_URL=http://n8n:5678` into `.env`, then `docker compose up -d`. A plain `restart` would not read the new value.
 
 ## 5. One person alone
 

@@ -20,13 +20,15 @@ locals {
   }
   demo_checks = ["release-build / Check request", "release-build / Lint, types and tests", "release-build / Build and start image"]
 
-  planned = var.create_gitops_repository ? {
+  planned = var.manage_gitops ? {
     opsee-gitops = {
       description = "Desired state of the OP.see demo environments"
       checks      = ["Charts and values"]
       bypass      = var.deployer_app_id
     }
   } : {}
+
+  gitops_exists = var.manage_gitops && var.gitops_ruleset_id != null
 
   repositories = merge(local.published, local.planned)
 }
@@ -44,7 +46,6 @@ resource "github_repository" "this" {
   allow_squash_merge     = true
   allow_rebase_merge     = true
   delete_branch_on_merge = false
-  vulnerability_alerts   = true # new: the first plan shows this as a change
 
   security_and_analysis {
     secret_scanning { status = "enabled" }
@@ -56,6 +57,14 @@ resource "github_repository" "this" {
     # Only visible to an administrator. Managed settings are the ones above.
     ignore_changes = [auto_init, archive_on_destroy, ignore_vulnerability_alerts_during_read]
   }
+}
+
+# Dependabot alerts. New: the first plan shows them as additions.
+resource "github_repository_vulnerability_alerts" "this" {
+  for_each = local.repositories
+
+  repository = github_repository.this[each.key].name
+  enabled    = true
 }
 
 resource "github_repository_ruleset" "main" {

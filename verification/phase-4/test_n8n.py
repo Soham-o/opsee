@@ -125,7 +125,7 @@ def rig(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Rig]:
         pytest.skip("needs n8n; set N8N_COMMAND")
     made = Rig(tmp_path_factory.mktemp("n8n"))
     setup = subprocess.run(
-        [sys.executable, str(ROOT / "automation/n8n/setup.py")], env=made.env, capture_output=True, text=True, check=False
+        [os.environ.get("NODE_COMMAND", "node"), str(ROOT / "automation/n8n/setup.mjs")], env=made.env, capture_output=True, text=True, check=False
     )
     assert setup.returncode == 0, setup.stdout + setup.stderr
     made.start()

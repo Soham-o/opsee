@@ -1,6 +1,6 @@
 # OP.see: Phase 5 Report
 
-Date: 2026-12-31. Status: **built and tested on a real, disposable cluster.** `opsee-gitops` is prepared in [repos/opsee-gitops](../repos/opsee-gitops) and not published.
+Date: 2026-12-31. Status: **built and tested on a real, disposable cluster.** [`opsee-gitops`](https://github.com/Soham-o/opsee-gitops) is published and protected (2026-12-31).
 
 ## How it was tested
 
@@ -25,6 +25,10 @@ Date: 2026-12-31. Status: **built and tested on a real, disposable cluster.** `o
 | Network | `orders` reaches `payments` in its own environment and nothing else |
 | Cluster rules | A tag, a foreign image and a pod with host access were refused by the cluster itself |
 
+## The published repository
+
+First commit `704ce5f4b09c1745628d6cf551f1ae0a3b351641`; its check `Charts and values` passes on `main`. All digests are empty, so nothing runs until OP.see writes one. Ruleset 30947633, read back: pull request with 0 approvals, `Charts and values` from GitHub Actions only, no deletion, no force push. The only exception is the App `opsee-deployer`; no person has one.
+
 ## What only the real cluster showed
 
 | Finding | Fix |
@@ -40,6 +44,7 @@ Date: 2026-12-31. Status: **built and tested on a real, disposable cluster.** `o
 
 ## Not proven
 
+- Argo CD reading the published `opsee-gitops`.
 - k3d itself and `infra/cluster/up.sh`. The manifests were applied to the test cluster by the test, not by this script.
 - Writing to the real `opsee-gitops` through the `opsee-deployer` App.
 - The memory limits on the laptop.

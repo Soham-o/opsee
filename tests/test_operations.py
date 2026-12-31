@@ -79,6 +79,31 @@ def test_the_command_line_sets_up_a_server(
         cli.main(["verify-audit"])
 
 
+def test_the_token_for_n8n_can_report_but_not_decide(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("OPSEE_DATABASE_URL", rig.dsn)
+    with pytest.raises(SystemExit):
+        cli.main(["admin", "machine-token"])
+    cli.main(["admin", "bootstrap", "--github-id", "500", "--login", "soham"])
+    capsys.readouterr()
+    cli.main(["admin", "machine-token"])
+    first = capsys.readouterr().out
+    assert first.startswith("opsee_")
+    assert first.count("\n") == 1  # the output goes straight into a file
+    cli.main(["admin", "machine-token", "--days", "7"])
+    second = capsys.readouterr().out
+    rows = rig.sql("SELECT scopes, revoked_at, token_sha256 FROM api_tokens ORDER BY name")
+    assert [r["revoked_at"] is None for r in rows] == [False, True]
+    assert rows[1]["scopes"] == ["approvals:read", "notifications:receipt"]
+    assert second.strip() not in str(rows)
+    assert [r["action"] for r in rig.sql("SELECT action FROM audit_events WHERE starts_with(action, 'token.') ORDER BY seq")] == [
+        "token.issued",
+        "token.revoked",
+        "token.issued",
+    ]
+
+
 def test_a_changed_migration_is_refused(rig: Rig) -> None:
     with rig.owner() as conn:
         conn.execute("UPDATE schema_migrations SET sha256 = 'x' WHERE name LIKE '0001%'")
@@ -147,6 +172,10 @@ def test_api_and_worker_as_real_processes(template: str, tmp_path: pathlib.Path)
         for address in (api_metrics, worker_metrics):
             with urllib.request.urlopen(f"http://127.0.0.1:{address}/metrics") as answer:
                 assert b"opsee_jobs_total" in answer.read()
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{worker_metrics}/metrics"
+        ) as answer:  # measured at start, not a minute later
+            assert b'opsee_open_incidents{severity="critical"} 0.0' in answer.read()
     finally:
         for process in processes:
             process.send_signal(signal.SIGTERM)

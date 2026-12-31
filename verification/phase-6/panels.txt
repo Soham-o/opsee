@@ -1,0 +1,26 @@
+ok    Services prod-sim | Error rate | 32d00e475ddf payments 0, 5b38b8ee4f6c orders 0
+ok    Services prod-sim | Slowest 5% of requests | 32d00e475ddf payments 0.004791, 5b38b8ee4f6c orders 0.004833
+ok    Services prod-sim | Requests per second | 32d00e475ddf payments 2, 5b38b8ee4f6c orders 2
+ok    Services prod-sim | Memory | 32d00e475ddf prod-sim payments 5.08e+07, 5b38b8ee4f6c prod-sim orders 5.665e+07
+ok    Services prod-sim | Test faults switched on | payments 0, orders 0
+ok    Services staging | Error rate | 5b38b8ee4f6c orders 0, 9fa6611e83be payments 0
+ok    Services staging | Slowest 5% of requests | 5b38b8ee4f6c orders 0.005208, 9fa6611e83be payments 0.0052
+ok    Services staging | Requests per second | 5b38b8ee4f6c orders 1.983, 9fa6611e83be payments 2
+ok    Services staging | Memory | 5b38b8ee4f6c staging orders 5.689e+07, 9fa6611e83be staging payments 5.045e+07
+ok    Services staging | Test faults switched on | orders 0, payments 0
+ok    Services dev | Error rate | 5dbddbf1dce0 payments 0, 5b38b8ee4f6c orders 0
+ok    Services dev | Slowest 5% of requests | 5dbddbf1dce0 payments 0.004964, 5b38b8ee4f6c orders 0.004833
+ok    Services dev | Requests per second | 5dbddbf1dce0 payments 2, 5b38b8ee4f6c orders 2
+ok    Services dev | Memory | 5b38b8ee4f6c dev orders 5.723e+07, 5dbddbf1dce0 dev payments 5.089e+07
+ok    Services dev | Test faults switched on | orders 0, payments 0
+ok    OP.see itself  | Critical incidents | 0
+ok    OP.see itself  | Open incidents | 1
+ok    OP.see itself  | Approvals waiting | 0
+ok    OP.see itself  | Since the last look at GitHub | 120
+ok    OP.see itself  | Finished deployments per hour | dev succeeded 16.03, staging succeeded 5.03, prod-sim succeeded 1.02, prod-sim failed 1.01, prod-sim rejected 0
+ok    OP.see itself  | Policy verdicts per hour | eligibility allow 15.04, deploy allow 21.06, deploy require_approval 10.06, eligibility deny 3.3, rollback allow 0, rollback deny 0
+ok    OP.see itself  | Time from request to result | dev 25.91, staging 22.5, prod-sim 12.52
+ok    OP.see itself  | API response time, slowest 5% | GET 0.009568
+none  OP.see itself  | Webhooks | 
+ok    OP.see itself  | Failed jobs | reconcile_github 0
+0 panels without data

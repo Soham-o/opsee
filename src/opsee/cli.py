@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import datetime as dt
 import json
 import logging
 import os
@@ -18,9 +19,10 @@ import yaml
 from psycopg.rows import dict_row
 
 from opsee import assembly, registry, telemetry
+from opsee.access import issue_token
 from opsee.config import Settings, load
 from opsee.core import SYSTEM, Actor, audit
-from opsee.db import Conn, maybe, migrate, one
+from opsee.db import Conn, many, maybe, migrate, one
 from opsee.domain.policy import content_hash
 
 log = logging.getLogger("opsee.cli")
@@ -102,6 +104,22 @@ def apply_setup(settings: Settings, path: pathlib.Path) -> None:
     print("setup applied")
 
 
+def machine_token(settings: Settings, days: int) -> None:
+    """A new token for n8n, printed once. It can read waiting approvals and report what was sent; it can decide nothing."""
+    with _owner(settings) as conn:
+        admin = maybe(conn, "SELECT id FROM users WHERE is_platform_admin AND is_active ORDER BY created_at LIMIT 1")
+        if admin is None:
+            sys.exit("run `opsee admin bootstrap` first")
+        actor = Actor("user", str(admin["id"]))
+        for old in many(
+            conn, "UPDATE api_tokens SET revoked_at = now() WHERE starts_with(name, 'n8n-') AND revoked_at IS NULL RETURNING id"
+        ):
+            audit(conn, actor, "token.revoked", "token", old["id"], old["id"])
+        name = f"n8n-{dt.datetime.now(dt.UTC):%Y%m%d-%H%M%S-%f}"  # names stay in the history and are never used twice
+        _, value = issue_token(conn, name, ["approvals:read", "notifications:receipt"], days, actor)
+    print(value)
+
+
 def verify_audit(settings: Settings) -> None:
     with _owner(settings) as conn:
         broken = maybe(conn, "SELECT broken_seq FROM audit_verify()")
@@ -128,7 +146,7 @@ def run_api(settings: Settings, host: str, port: int, metrics_port: int) -> None
 def run_worker(settings: Settings, host: str, metrics_port: int, concurrency: int) -> None:
     from prometheus_client import start_http_server
 
-    from opsee.worker import create_app
+    from opsee.worker import create_app, refresh_gauges
 
     telemetry.configure_tracing(settings.otlp_endpoint, "opsee-worker")
     if metrics_port:
@@ -139,6 +157,11 @@ def run_worker(settings: Settings, host: str, metrics_port: int, concurrency: in
     async def work() -> None:
         asked = asyncio.Event()
         async with app.open_async():
+            # The gauges are refreshed once a minute. Until then a new worker would report zeros that nobody measured.
+            try:
+                await asyncio.to_thread(refresh_gauges, ctx)
+            except psycopg.Error:
+                log.warning("the first refresh of the gauges failed; the next one follows within a minute")
             running = asyncio.create_task(app.run_worker_async(concurrency=concurrency, fetch_job_polling_interval=1.0,
                                                                shutdown_graceful_timeout=20, install_signal_handlers=False))  # fmt: skip
 
@@ -180,6 +203,9 @@ def main(argv: list[str] | None = None) -> None:
     first.add_argument("--github-id", type=int, required=True)
     first.add_argument("--login", required=True)
     admin.add_parser("setup", help="apply teams, policies and services from a file").add_argument("file", type=pathlib.Path)
+    admin.add_parser("machine-token", help="print a new token for n8n and revoke the old one").add_argument(
+        "--days", type=int, default=90
+    )
     commands.add_parser("verify-audit", help="check the audit chain")
     args = parser.parse_args(argv)
 
@@ -195,6 +221,8 @@ def main(argv: list[str] | None = None) -> None:
         verify_audit(settings)
     elif args.action == "bootstrap":
         bootstrap(settings, args.github_id, args.login)
+    elif args.action == "machine-token":
+        machine_token(settings, args.days)
     else:
         apply_setup(settings, args.file)
 
