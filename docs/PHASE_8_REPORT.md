@@ -1,6 +1,6 @@
 # OP.see: Phase 8 Report
 
-Date: 2026-12-31. Status: **technical validation done; repeated in full on 2026-12-31 after all corrections. OP.see also ran with the real GitHub Apps on the owner's laptop, up to the decision. The first real deployment, live messages through n8n, the setup test by another person, the video and publication are open.**
+Date: 2026-12-31. Status: **accepted by the owner on 2026-12-31, with the open points below. Technical validation done; repeated in full on 2026-12-31 after all corrections. OP.see also ran with the real GitHub Apps on the owner's laptop, up to the decision. The first real deployment, live messages through n8n, the setup test by another person, and the video are open.**
 
 ## Acceptance criteria
 
@@ -31,6 +31,8 @@ Date: 2026-12-31. Status: **technical validation done; repeated in full on 2026-
 
 Each part hung for at least 12 seconds during a release. It still accepted connections, which is harder than a clean stop.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/charts/recovery-dark.svg"><img alt="Recovery times against the limit of 600 seconds" src="images/charts/recovery-light.svg"></picture>
+
 | Part | Release finished, counted from its return |
 |---|---|
 | GitHub, Argo CD controller, server and repository server, Redis, worker | About 20 seconds each |
@@ -42,11 +44,15 @@ Each part hung for at least 12 seconds during a release. It still accepted conne
 
 1,000 releases stored, one API process, two processor cores shared with the load generator. [All numbers](../verification/phase-8/load-results.json).
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/charts/speed-dark.svg"><img alt="Response times against their limits" src="images/charts/speed-light.svg"></picture>
+
 | | 95th percentile | Target |
 |---|---:|---:|
 | Webhooks, 20 at once (334 per second) | 86 ms | 1,000 ms |
 | Slowest read (release page data), 10 at once | 101 ms | 300 ms |
 | Approval list, 10 at once | 95 ms | 300 ms |
+
+Both charts are drawn from the stored results by [charts.py](../verification/phase-8/charts.py).
 
 Checking all 12,667 audit entries took 0.08 seconds. The API used 94 MB.
 
@@ -74,4 +80,4 @@ Threats that depend on the real GitHub Apps (T-1, T-2, T-14, T-15, T-21 to T-23)
 | NFR-8, 8 GB limit | Measured in the cloud only. OP.see alone ran on the laptop; its memory was not recorded |
 | NFR-9, new developer in 30 minutes | Not tested |
 | FR-9.1, AI summaries (optional) | Not built. No AI is involved in any decision |
-| 8.5, 8.6 setup test, video, portfolio page | Open, for the owner |
+| 8.5, 8.6 setup test by another person, video | Open, for the owner |

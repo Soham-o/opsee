@@ -57,6 +57,8 @@ The scan of the old `orders` image showed 54 high and 23 unrated findings. On 20
 
 Nothing was deployed and nothing was written to `opsee-gitops`. The memory in use was not recorded.
 
+The [pictures of the dashboard](images/dashboard/eligible.png) were taken in the workspace on 2026-12-31 with the same genuine evidence. For the [blocked release](images/dashboard/blocked.png), the workflow commit was revoked through the API before `orders` was judged.
+
 **What the scan does not see.** Trivy found nothing in both images, but it says nothing about the Python interpreter, where Grype finds 11 medium and 4 low entries in CI. Grype stays in CI for v1. **The owner decided to add it to OP.see after v1**, because a serious finding in Python that becomes known after the build would not be noticed in a running version ([ADR-024](TECHNOLOGY_DECISIONS.md)).
 
 **Space:** the scanner's database needs about 1.9 GB on disk.

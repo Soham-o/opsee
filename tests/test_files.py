@@ -22,6 +22,7 @@ ROOT = pathlib.Path(__file__).parents[1]
     [
         ("observability/grafana/make_dashboards.py", "observability/grafana/dashboards"),
         ("automation/n8n/make_workflows.py", "automation/n8n/workflows"),
+        ("verification/phase-8/charts.py", "docs/images/charts"),
     ],
 )
 def test_generated_files_are_up_to_date(script: str, folder: str) -> None:
@@ -31,7 +32,7 @@ def test_generated_files_are_up_to_date(script: str, folder: str) -> None:
     maker = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(maker)
     made = maker.files()
-    assert {p.name: p.read_text(encoding="utf-8") for p in (ROOT / folder).glob("*.json")} == made
+    assert {p.name: p.read_text(encoding="utf-8") for p in (ROOT / folder).glob("*.*")} == made
 
 
 def test_dashboards_and_alerts_use_metrics_that_exist() -> None:
