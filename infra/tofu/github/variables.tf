@@ -11,8 +11,8 @@ variable "state_passphrase" {
 
 variable "phase_2_checks" {
   type        = bool
-  default     = false
-  description = "Require the checks added in Phase 2. Switch on only after the pull requests that add them are merged, or nothing can be merged any more."
+  default     = true
+  description = "Require the checks added in Phase 2. On since 2026-12-31, when they were set on GitHub. A new copy of the project switches it off until the workflows that report them are merged."
 }
 
 variable "create_gitops_repository" {

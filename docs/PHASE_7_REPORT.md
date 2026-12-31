@@ -11,7 +11,7 @@ Date: 2026-12-31. Status: **written and tested. Nothing was applied.** Applying 
 | Rebuilding the cluster from Git | The same version ran again after about 12 seconds |
 | Configuration scan (Trivy's built-in rules) | One finding: the repositories are public. This is the owner's decision |
 
-**The plan found a difference that nobody had noticed:** `opsee-workflows` has no required check on `main` today. The first version of the code claimed one. Switching on `phase_2_checks` closes this.
+**The plan found a difference that nobody had noticed:** `opsee-workflows` had no required check on `main`. The first version of the code claimed one. The checks were set on 2026-12-31, and `phase_2_checks` is now on by default to match.
 
 **Encrypted state.** The passphrase is a variable without a default. If it is lost, the state is lost; importing again rebuilds it.
 

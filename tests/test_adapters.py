@@ -297,7 +297,11 @@ def test_gh_results_become_proofs(tmp_path: pathlib.Path) -> None:
             json.dumps([entry(kind, predicate, runnerEnvironment="self-hosted"), entry(kind, predicate)]), encoding="utf-8"
         )
     cases = "\n".join(f'*"{kind}"*) cat {tmp_path}/{number}.json;;' for number, kind in enumerate(good))
-    command = script(tmp_path, "gh", f'case "$*" in\n{cases}\nesac')
+    # Like the real gh: without the signer's name, evidence from a reusable workflow is refused.
+    named = (
+        f'case "$*" in *"--signer-workflow {SERVICE["trusted_workflow"]} "*) ;; *) echo "verifying with issuer" >&2; exit 1;; esac'
+    )
+    command = script(tmp_path, "gh", f'{named}\ncase "$*" in\n{cases}\nesac')
     proofs = {p.kind: p for p in GhAttestations(command=command).verify(SERVICE, ARTIFACT, [TRUSTED])}
     assert {k: p.status for k, p in proofs.items()} == dict.fromkeys(
         ("provenance", "sbom", "test_report", "secret_scan", "config_scan"), "verified"

@@ -1,6 +1,6 @@
 # OP.see: Phase 2 Report
 
-Date: 2026-12-30. Status: **in progress.** The code is finished and its CI is green with no critical, high or unrated finding. Nothing has been signed yet: the first signature is made when the owner merges the demo pull requests.
+Date: 2026-12-31. Status: **the images are built, signed and checked live; not yet accepted by the owner.** One correction to the checking script waits in a pull request ([section 6](#6-live-result-2026-12-31)).
 
 ## 1. A failing test stops the image and the merge
 
@@ -74,20 +74,6 @@ Runs: [`payments`](https://github.com/Soham-o/opsee-demo-payments/actions/runs/5
 
 **One consequence.** `apk upgrade` takes whatever is newest on the day of the build. Two builds of the same commit can therefore differ. The digest, SBOM and scan of each image still describe exactly what is in it.
 
-## 3. The 42 findings of unknown severity
-
-The comparison scanned the same base image digest again and found the same counts, so they can be named without the first run's report. They are 34 advisories. None has a fix in Debian 13 yet.
-
-| Component | Advisories | Findings | Why unrated |
-|---|---:|---:|---|
-| SQLite | 18 | 18 | Published 24 to 30 December 2026 |
-| OpenSSL | 4 | 12 (three packages each) | Published 29 December 2026 |
-| libseccomp | 7 | 7 | Temporary Debian numbers, no CVE yet |
-| xz | 3 | 3 | Temporary Debian numbers, no CVE yet |
-| Perl | 2 | 2 | No details published yet |
-
-Neither service uses SQLite, Perl, libseccomp or xz directly. This lowers the risk but does not rate the findings: they still need approval. The full list is in [slim-trixie-current.txt](../verification/phase-2/base-images/slim-trixie-current.txt).
-
 ## 4. The new build workflow
 
 [Pull request 1](https://github.com/Soham-o/opsee-workflows/pull/1) in `opsee-workflows`, commit `4390ef46921bba33d44e9ac70981c13fc1fdf0c2`.
@@ -111,22 +97,38 @@ Neither service uses SQLite, Perl, libseccomp or xz directly. This lowers the ri
 
 | Case | Unit test | Live |
 |---|:-:|---|
-| Wrong signer, unregistered caller, unreviewed workflow commit, wrong digest | Yes | Shown with the stranger's signature; on our own images after the first signing |
-| Wrong branch, missing attestation, wrong source commit | Yes | After the first signing |
+| Wrong signer, unregistered caller, unreviewed workflow commit, wrong digest | Yes | Shown, with the stranger's signature and on our own images |
+| Wrong branch, missing attestation, wrong source commit | Yes | Shown on our own images |
 | Self-hosted runner | Yes | **Not possible.** The project has no such runner |
 
-After the first signing, the live check judges our genuine evidence against changed expectations. It does not create forged signatures, because each would stay in the public log for ever.
+The live check judges our genuine evidence against changed expectations. It does not create forged signatures, because each would stay in the public log for ever.
 
 ## 5. Waivers
 
 Designed, not built: [WAIVER_DESIGN.md](WAIVER_DESIGN.md).
 
-## 6. Not proven yet
+## 6. Live result, 2026-12-31
 
-- Signing, and checking our own evidence. Both need the first signed image.
-- Whether a caller's extra job can replace evidence in a real run. The hash check is tested on its own.
+| | `payments` | `orders` |
+|---|---|---|
+| Merge commit | `584ba0411c233d16a742acec7129cb97b105ed4e` | `9cd89969a7e9bbbc6455a35394c77b1c3e6d0c36` |
+| Run on `main` | [52878708731](https://github.com/Soham-o/opsee-demo-payments/actions/runs/52878708731) | [52878777507](https://github.com/Soham-o/opsee-demo-orders/actions/runs/52878777507) |
+| Image digest | `sha256:5813565f39dd0eb227213a6cb1433e4a1340cc09207d18da6e58cc910c6ca5c0` | `sha256:1bd14d676bb671ee5f6ba9e9e51b230e906b7a8fadaba67e7509b0edf9eb473f` |
+| Critical, high, unknown | 0, 0, 0 | 0, 0, 0 |
+| Medium, low (all found by Grype in Python 3.12.16) | 11, 4 | 11, 4 |
+| Secrets; decision | 0; clear | 0; clear |
+| Tests; parts in the SBOM | 34; 54 | 41; 57 |
+| Signed statements (public log) | 4 (4658409511, 4658410690, 4658411300, 4658412170) | 4 (4658424485, 4658425261, 4658425883, 4658426193) |
+| Check of our own evidence | [Accepted](https://github.com/Soham-o/opsee-workflows/actions/runs/52879862906) | [Accepted](https://github.com/Soham-o/opsee-workflows/actions/runs/52879865212) |
+| Seven changed expectations | All refused | All refused |
 
-- The live signature check is **pending until the demo pull requests are merged**. No attestation exists yet.
+**Signing works without `contents: read`.** A review comment had said that it would fail.
+
+**The first live check failed, and the fault was ours.** [Both](https://github.com/Soham-o/opsee-workflows/actions/runs/52879271813) [runs](https://github.com/Soham-o/opsee-workflows/actions/runs/52879273998) ended with `verifying with issuer "sigstore.dev"`, exit code 2. A reusable workflow signs with its own identity, and `gh` has to be told which one. Without that, it looks for a signer in the calling repository. The script refused genuine evidence; it never accepted wrong evidence. The accepted results above come from the correction in [pull request 3](https://github.com/Soham-o/opsee-workflows/pull/3), run from its branch. OP.see's own copy had the same fault and is corrected too. The stand-in for `gh` in our tests had been more tolerant than the real one; it now refuses in the same way.
+
+**Personal address.** The merge commit `44e0135` in `opsee-workflows` shows the owner's personal e-mail address, because GitHub used the account's setting at that time and this was not checked first. The owner decided to leave it: removing it would need a rewrite of public history. The two later merges use the no-reply address.
+
+**Still not proven:** whether a caller's extra job can replace evidence in a real run. The hash check is tested on its own.
 
 ## 7. Problems fixed on the way
 
@@ -135,13 +137,22 @@ Designed, not built: [WAIVER_DESIGN.md](WAIVER_DESIGN.md).
 | Self-test failed: base image not downloaded; `gh` checksum file is not signed | 2 | Pull first; check the signed archive instead |
 | Alpine findings in unused `pip` | 2 | Upgrade packages; then remove `pip` from the final image |
 | Our own secret scan reported checksums and a variable name | 4 | Moved checksums to files and renamed variables. No new exception |
+| Live check refused our genuine signatures | 1 | Name the signing workflow; stricter than before |
 | The one known false alarm was matched by line number and reappeared after edits | 1 | Matched by kind, file and text. An exception that no longer matches anything is now reported as an error |
 
 No policy was weakened, no test skipped and nothing force-pushed.
 
-## 8. Waiting for the owner
+## 8. Required checks
 
-1. Merge pull request 1 in `opsee-workflows` with **a merge commit**, so that the pinned commit keeps its number.
-2. Merge the [`payments`](https://github.com/Soham-o/opsee-demo-payments/pull/2) and [`orders`](https://github.com/Soham-o/opsee-demo-orders/pull/2) pull requests. **This makes the first permanent public signatures.**
-3. The new required checks, defined in [verification/phase-2/rulesets](../verification/phase-2/rulesets).
-4. Delete two leftover branches in `opsee-demo-payments`: `test/failing-test-proof` and `test/base-images`.
+Set on 2026-12-31 and read back. All accept results from GitHub Actions only (15368), nobody may bypass them.
+
+| Repository | Required on `main` |
+|---|---|
+| `opsee-workflows` | `Lint and test`, `Policy self-test` |
+| `opsee-demo-payments`, `opsee-demo-orders` | `release-build /` `Check request`, `Lint, types and tests`, `Build and start image`, `Scan and policy` |
+
+## 9. Waiting for the owner
+
+1. [Pull request 3](https://github.com/Soham-o/opsee-workflows/pull/3) in `opsee-workflows`: the corrected check.
+2. Pull request 3 in [`payments`](https://github.com/Soham-o/opsee-demo-payments/pull/3) and [`orders`](https://github.com/Soham-o/opsee-demo-orders/pull/3): the memory metric for Grafana. **Merging publishes new images and new permanent signatures.**
+3. Acceptance of Phase 2.

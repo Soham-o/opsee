@@ -44,6 +44,8 @@ PORTS = {
 GH = """#!/usr/bin/env python3
 import json, os, sys
 image, kind = sys.argv[3], sys.argv[sys.argv.index("--predicate-type") + 1]
+if "--signer-workflow" not in sys.argv:  # the real gh refuses evidence from a reusable workflow then
+    sys.exit("verifying with issuer")
 found = json.load(open(os.path.join({folder!r}, image.split("@sha256:")[1] + ".json")))["attestations"].get(kind)
 if not found:
     sys.exit("no attestations found")

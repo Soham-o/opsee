@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Creates the local cluster, or brings an existing one back to the state in Git. Safe to run again.
-#   GITOPS=../opsee-gitops infra/cluster/up.sh
+#   GITOPS=~/opsee-gitops infra/cluster/up.sh
 set -euo pipefail
 cd "$(dirname "$0")"
-gitops="${GITOPS:-../../../opsee-gitops}"
+gitops="${GITOPS:-$HOME/opsee-gitops}"
 version=v3.6.6
 [ -d "$gitops/argocd" ] || { echo "GITOPS must name a checkout of opsee-gitops" >&2; exit 1; }
 

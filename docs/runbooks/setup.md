@@ -1,6 +1,6 @@
 # Runbook: first setup
 
-Needs Docker, about 6 GB of free memory for everything, `make`, `k3d`, `kubectl` and `helm`. About 30 minutes; this estimate has not been tested by another person.
+Needs Docker, about 6 GB of free memory for everything, `make`, `k3d`, `kubectl`, `helm` and the `argocd` command line tool (v3.6.6, the version of the server). About 30 minutes; this estimate has not been tested by another person.
 
 ## 1. OP.see alone
 
@@ -28,12 +28,14 @@ Webhooks stay off at first. OP.see looks at GitHub every two minutes and finds e
 ## 3. The cluster
 
 ```bash
-git clone https://github.com/Soham-o/opsee-gitops ../opsee-gitops
-make cluster GITOPS=$(realpath ../opsee-gitops)
+git clone https://github.com/Soham-o/opsee-gitops ~/opsee-gitops
+make cluster GITOPS=~/opsee-gitops
 argocd login localhost:30080 --plaintext --username admin      # password: argocd admin initial-password -n argocd
 argocd account generate-token --account opsee > secrets/argocd_access
 make traffic                                                    # in a second window
 ```
+
+Keep `opsee-gitops` in a folder of its own, outside `opsee` and outside every other Git repository.
 
 Set `OPSEE_PROMETHEUS_URL=http://host.docker.internal:30090` in `.env` and run `docker compose up -d`.
 

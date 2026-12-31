@@ -90,8 +90,10 @@ class GhAttestations:
         }
         if self._token:
             env["GH_TOKEN"] = self._token(service["repo_full_name"])
+        # A reusable workflow signs with its own identity. gh must be told which one, or it refuses genuine evidence.
         run = _run([self._command, "attestation", "verify", f"oci://{artifact['image_repository']}@{artifact['digest']}", "--repo",
-                    service["repo_full_name"], "--predicate-type", predicate_type, "--format", "json"], 120, env)  # fmt: skip
+                    service["repo_full_name"], "--signer-workflow", service["trusted_workflow"],
+                    "--predicate-type", predicate_type, "--format", "json"], 120, env)  # fmt: skip
         if run.returncode == 0:
             found = json.loads(run.stdout)
             if isinstance(found, list) and found:
