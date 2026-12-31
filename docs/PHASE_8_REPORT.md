@@ -25,7 +25,7 @@ Date: 2026-12-31. Status: **accepted by the owner on 2026-12-31, with the open p
 - Health check, rollback and drift with real versions
 - A message from OP.see through n8n to Telegram
 
-**The final run:** 195 component tests (95% coverage; the last six were added after the complete run, and all component tests were repeated), 30 cluster tests, 16 n8n tests, 6 OpenTofu tests, 4 tests of the plan gate, 6 dashboard tests, the alert rules, and 60, 35 and 42 tests in the published repositories. All passed.
+**The final run:** 196 component tests (95% coverage; the last seven were added after the complete run, and all component tests were repeated), 30 cluster tests, 16 n8n tests, 6 OpenTofu tests, 4 tests of the plan gate, 6 dashboard tests, the alert rules, and 60, 35 and 42 tests in the published repositories. All passed.
 
 ## Failure simulation
 
