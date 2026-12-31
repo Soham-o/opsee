@@ -1,6 +1,6 @@
 # OP.see: Progress
 
-Last updated: 2026-12-31. **Phase 2 is accepted. Phases 3 to 8 are built and tested in the cloud, and OP.see judged real builds on the owner's laptop. Open: the first real deployment, live messages through n8n, and the owner's acceptance.**
+Last updated: 2026-12-31. **All phases are accepted by the owner, and `opsee` is published. Still open, and accepted as open: the first real deployment, live messages through n8n, and the points marked "Open" below.**
 
 ## Phase 0: Architecture and infrastructure planning
 
@@ -57,9 +57,9 @@ Last updated: 2026-12-31. **Phase 2 is accepted. Phases 3 to 8 are built and tes
 - [x] New required checks set and read back
 - [x] **Phase 2 accepted by the project owner** (2026-12-31)
 
-## Phases 3 to 8: built and tested without the owner's accounts
+## Phases 3 to 8: accepted by the owner
 
-Everything below ran in a cloud workspace or in GitHub Actions. "Open" means that it needs the owner, a real account or the laptop.
+Unless a line says otherwise, everything below ran in a cloud workspace or in GitHub Actions. "Open" means that it needs the owner, a real account or the laptop.
 
 - [x] **Phase 3** Control plane, API, worker, dashboard, container ([report](PHASE_3_REPORT.md))
   - [x] Real builds, signatures and scans judged correctly by OP.see's own code
@@ -87,7 +87,7 @@ Everything below ran in a cloud workspace or in GitHub Actions. "Open" means tha
 
 **After v1:** Grype inside OP.see's worker, so that interpreter findings that become known after a build are noticed (ADR-024).
 
-No phase from 3 to 8 has been accepted by the owner yet.
+- [x] **Phases 3 to 8 accepted by the project owner** (2026-12-31), with the open points above. The acceptance is the owner's own decision, not an independent review.
 
 ## Log
 
@@ -108,3 +108,4 @@ No phase from 3 to 8 has been accepted by the owner yet.
 | 2026-12-31 | `opsee-gitops` published and protected. OP.see judged the real signed images. n8n set up from Compose. All live rulesets equal the OpenTofu code. Complete test suite repeated |
 | 2026-12-31 | Dashboards looked at in the real Grafana, one axis corrected. Before the first real start: OP.see now looks back seven days instead of one, the example no longer deploys by itself, and `tools/check_keys.py` tests the keys without Docker |
 | 2026-12-31 | First real run on the owner's laptop, without a cluster: keys, sign-in, six real builds judged as expected. First Dependabot update of `orders` merged and its signed image checked from `main`. Codespaces declined; the first real deployment stays open |
+| 2026-12-31 | **Phases 3 to 8 accepted by the owner.** `opsee` published; first CI run green; `main` protected ([PUBLICATION_GATE.md](PUBLICATION_GATE.md), section 7) |

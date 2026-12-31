@@ -87,4 +87,13 @@ Each published repository started with one clean commit, checked by the same gat
 | `.env`, `secrets/`, `config/setup.yaml` | Ignored, never in the history |
 | Personal e-mail addresses in any version of any file | None |
 
-Only `main` is meant to be pushed. The working branches are contained in it. Publication needs the owner's formal acceptance of Phases 3 to 8. The CI of this repository has not run on GitHub yet; its commands passed in the workspace, except for the container job, whose image was built on the owner's laptop.
+The owner accepted Phases 3 to 8 and published `opsee` on 2026-12-31. Read back from GitHub afterwards:
+
+| Item | Result |
+|---|---|
+| Pushed | Only `main`, at `fffc89d`. No other branch, no tag |
+| [First CI run](https://github.com/Soham-o/opsee/actions/runs/52907156621) | `Control plane` and `Container image` pass |
+| Ruleset 30955726, "Protect main" | Pull request with 0 approvals; both checks required, from GitHub Actions only; no deletion, no force push; nobody may bypass it. A branch need not be up to date before merging, as in the other repositories |
+| Secret scanning and push protection | On |
+
+This ruleset was made by hand. The OpenTofu code describes the other four repositories, not this one.
