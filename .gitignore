@@ -15,3 +15,5 @@ dashboard/dist/
 *.tfstate*
 backups/
 config/setup.yaml
+.env.*
+*.key
