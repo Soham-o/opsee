@@ -1,6 +1,6 @@
 # OP.see: Phase 2 Report
 
-Date: 2026-12-31. Status: **the images are built, signed and checked live; not yet accepted by the owner.** One correction to the checking script waits in a pull request ([section 6](#6-live-result-2026-12-31)).
+Date: 2026-12-31. Status: **accepted by the project owner** on 2026-12-31, on condition that the corrected check is merged and passes from `main`. Both are done ([section 6](#6-live-result-2026-12-31)).
 
 ## 1. A failing test stops the image and the merge
 
@@ -82,7 +82,7 @@ Runs: [`payments`](https://github.com/Soham-o/opsee-demo-payments/actions/runs/5
 - **A second scanner covers Trivy's blind spot.** Trivy sees installed packages and says nothing about a Python that was compiled into the image. Grype recognises the interpreter itself. Its findings count in the same decision, and the build fails if Grype does not find Python in the image, so the gap cannot reopen unnoticed.
 - **Sign evidence** is the only job that can sign. It runs no application code and signs four statements for the published digest: provenance, SBOM, test result, scan result.
 - **Action:** `actions/attest` v4.2.2, `1e69f48acb82d1966a394da916b4c1698aa569d6`. It replaces the separate provenance and SBOM actions.
-- **Trivy** (0.77.0) and **Grype** (0.124.0) are containers pinned by digest. They get no token and no Docker socket. The Grype digest was read from its Docker Hub page only; unlike Trivy's, it was not confirmed by a second source.
+- **Trivy** (0.77.0) and **Grype** (0.124.0) are containers pinned by digest. They get no token and no Docker socket. The Grype digest was at first read from Docker Hub only; it is now confirmed ([below](#the-grype-digest)).
 
 | Check | Result |
 |---|---|
@@ -128,6 +128,37 @@ Designed, not built: [WAIVER_DESIGN.md](WAIVER_DESIGN.md).
 
 **Personal address.** The merge commit `44e0135` in `opsee-workflows` shows the owner's personal e-mail address, because GitHub used the account's setting at that time and this was not checked first. The owner decided to leave it: removing it would need a rewrite of public history. The two later merges use the no-reply address.
 
+### After the correction was merged
+
+| | `payments` | `orders` |
+|---|---|---|
+| Merge commit (pull request 3, process memory metric) | `90fb0fa729c458a1289f68910ddc5fa976c4aee5` | `362e56fb13e00dd07a2f9cab79e2a4ac90fd1a87` |
+| Run on `main` | [52882953304](https://github.com/Soham-o/opsee-demo-payments/actions/runs/52882953304) | [52883032495](https://github.com/Soham-o/opsee-demo-orders/actions/runs/52883032495) |
+| Image digest | `sha256:374b167334d34268b722d3f8cbdbf55b24759136e2e1e99e46fa0b41bdf8abd6` | `sha256:ac3c36f0f3e54fbbfca69d23fae4b1f9944aaa6282ac9c7b64027e38fb0d5b44` |
+| Critical, high, unknown; medium, low | 0, 0, 0; 11, 4 | 0, 0, 0; 11, 4 |
+| Secrets; tests | 0; 35 passed | 0; 42 passed |
+| Public log: provenance, SBOM, tests, scan | 4658984043, 4658984231, 4658984700, 4658984979 | 4658984160, 4658984431, 4658984787, 4658985061 |
+| Checked from `main` of `opsee-workflows` | [Accepted](https://github.com/Soham-o/opsee-workflows/actions/runs/52883403592), 7 of 7 refused | [Accepted](https://github.com/Soham-o/opsee-workflows/actions/runs/52883411567), 7 of 7 refused |
+| Published image as user 10001, read-only, no capabilities, 96 MB: memory after 300 requests | 35.3 MiB | 38.6 MiB |
+| `process_resident_memory_bytes` | 49.4 million | 53.7 million |
+
+The correction is commit `b98590a2e6d191adfb95e50bd786e9c58f59cda0` in `opsee-workflows`; both of its checks pass on `main`. The two older images were checked again from there: [`payments`](https://github.com/Soham-o/opsee-workflows/actions/runs/52882387686), [`orders`](https://github.com/Soham-o/opsee-workflows/actions/runs/52882389704), both accepted.
+
+The metric is higher than the container's own figure because it also counts files shared with the system, such as program code. The limit applies to the container's figure.
+
+### The Grype digest
+
+The digest in use is **not** the one behind the tag `v0.124.0`, which a first comparison showed. It is the `linux/amd64` entry of Anchore's official **`v0.124.0-nonroot`** image, which runs as user 65532. [Compared on GitHub](https://github.com/Soham-o/opsee-workflows/actions/runs/52883711905):
+
+| Source | Result |
+|---|---|
+| Docker Hub, `anchore/grype:v0.124.0-nonroot` | Contains the digest |
+| GitHub's registry, `ghcr.io/anchore/grype:v0.124.0-nonroot` | Contains the digest; same list as Docker Hub |
+| Label in the image | Commit `f28c64817b91de352e6ecc6e90303b644c627b70`, the commit of [Anchore's release](https://github.com/anchore/grype/releases/tag/v0.124.0) |
+| Program in the image and in Anchore's release file | [Identical](https://github.com/Soham-o/opsee-workflows/actions/runs/52883554839) (`57c793f2…ddddcc0`); the release file matches its published checksum |
+
+The pin stays. Anchore's signature on the image was not checked.
+
 **Still not proven:** whether a caller's extra job can replace evidence in a real run. The hash check is tested on its own.
 
 ## 7. Problems fixed on the way
@@ -151,8 +182,6 @@ Set on 2026-12-31 and read back. All accept results from GitHub Actions only (15
 | `opsee-workflows` | `Lint and test`, `Policy self-test` |
 | `opsee-demo-payments`, `opsee-demo-orders` | `release-build /` `Check request`, `Lint, types and tests`, `Build and start image`, `Scan and policy` |
 
-## 9. Waiting for the owner
+## 9. Open
 
-1. [Pull request 3](https://github.com/Soham-o/opsee-workflows/pull/3) in `opsee-workflows`: the corrected check.
-2. Pull request 3 in [`payments`](https://github.com/Soham-o/opsee-demo-payments/pull/3) and [`orders`](https://github.com/Soham-o/opsee-demo-orders/pull/3): the memory metric for Grafana. **Merging publishes new images and new permanent signatures.**
-3. Acceptance of Phase 2.
+Nothing blocks Phase 2. Two Dependabot proposals wait for the owner: `types-jsonschema` in `opsee-demo-orders` (pull request 1) and `types-pyyaml` in `opsee-workflows` (pull request 2).

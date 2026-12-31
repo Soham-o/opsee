@@ -15,15 +15,44 @@ In `config/setup.yaml`, replace `COMMIT_THAT_CALLERS_PIN` with the commit in the
 
 ## 2. GitHub (only the owner can do this)
 
-| What | Settings |
-|---|---|
-| OAuth App for sign-in | Callback `http://localhost:8080/api/v1/auth/callback`. Client ID into `.env` as `OPSEE_OAUTH_CLIENT_ID`; the client secret into `secrets/oauth_client` |
-| GitHub App `opsee-reader` | Read: actions, checks, contents, metadata, pull requests. Install on `opsee-demo-payments` and `opsee-demo-orders`. App ID as `OPSEE_READER_APP_ID`; private key into `secrets/reader_app.pem` |
-| GitHub App `opsee-deployer` | Read and write: contents. Install **only** on `opsee-gitops`. App ID as `OPSEE_DEPLOYER_APP_ID`; private key into `secrets/deployer_app.pem` |
+Never put a key into a chat, a ticket or Git. The folder `secrets/` is ignored by Git. The commands are for PowerShell, in the folder `opsee`. First: `New-Item -ItemType Directory -Force secrets`.
 
-Webhooks stay off at first. OP.see looks at GitHub every two minutes and finds everything by itself.
+### 2.1 The repository `opsee-gitops`
 
-`docker compose up -d` applies the new values. Never put a key into a chat, a ticket or Git.
+1. Open <https://github.com/new>. Owner: your account. Name: `opsee-gitops`. **Public.**
+2. Leave README, `.gitignore` and licence **off**. The prepared content in `repos/opsee-gitops` brings its own.
+3. **Create repository.**
+4. Push the prepared content to `main`. Do this before protecting `main`.
+5. After 2.4, protect `main` like the others. The required check is `Charts and values`. The bypass list holds **only** the App `opsee-deployer`, because OP.see writes the released digest directly to `main`. People have no bypass.
+
+### 2.2 The OAuth App for sign-in
+
+1. Open <https://github.com/settings/applications/new>.
+2. Name: `OP.see (local)`. Homepage: `http://localhost:8080`. Callback: `http://localhost:8080/api/v1/auth/callback`. Leave device flow off.
+3. **Register application.** Put the client ID into `.env`: `Add-Content .env "OPSEE_OAUTH_CLIENT_ID=<client ID>"`.
+4. **Generate a new client secret**, copy it, then: `Get-Clipboard | Set-Content -NoNewline secrets\oauth_client`. Empty the clipboard: `Set-Clipboard " "`.
+
+### 2.3 The GitHub App `opsee-reader`
+
+1. Open <https://github.com/settings/apps/new>. App names are unique on all of GitHub. If `opsee-reader` is taken, add your login; OP.see uses only the App ID.
+2. Homepage: `http://localhost:8080`. **Webhook: untick "Active".** OP.see looks at GitHub every two minutes and finds everything by itself.
+3. Repository permissions, all **Read-only**: Actions, Checks, Contents, Pull requests. Metadata is added by itself. Nothing else.
+4. "Where can this app be installed?": **Only on this account.** **Create GitHub App.**
+5. Put the App ID (not the client ID) into `.env`: `Add-Content .env "OPSEE_READER_APP_ID=<App ID>"`.
+6. **Generate a private key.** Move the downloaded file: `Move-Item "$HOME\Downloads\<file>.private-key.pem" secrets\reader_app.pem`.
+7. **Install App**, your account, **Only select repositories**: `opsee-demo-payments` and `opsee-demo-orders`.
+
+### 2.4 The GitHub App `opsee-deployer`
+
+As 2.3, with these differences:
+
+- Name `opsee-deployer`. Repository permission: **Contents: Read and write.** Nothing else.
+- `.env`: `OPSEE_DEPLOYER_APP_ID`. Key: `secrets\deployer_app.pem`.
+- Install it **only** on `opsee-gitops`.
+
+### 2.5 Check
+
+`git status --short` must show nothing from `secrets` or `.env`. `git check-ignore .env secrets/oauth_client secrets/reader_app.pem secrets/deployer_app.pem` must print all four names. `docker compose up -d` applies the new values.
 
 ## 3. The cluster
 
@@ -41,11 +70,21 @@ Set `OPSEE_PROMETHEUS_URL=http://host.docker.internal:30090` in `.env` and run `
 
 ## 4. Messages (optional)
 
-1. In Telegram, create a bot with BotFather and write it one message.
-2. As administrator, create a machine token with the scopes `approvals:read` and `notifications:receipt` (`POST /api/v1/tokens`).
-3. `make automation`, open `http://localhost:5678` once to create the n8n owner.
-4. Run `automation/n8n/setup.py` with the variables named at its top. It needs the `n8n` command and the same `/data` volume.
-5. Set `OPSEE_N8N_URL=http://n8n:5678` in `.env`, then `docker compose restart n8n worker`.
+### 4.1 The Telegram bot (free)
+
+1. In Telegram, open the verified account **@BotFather** and send `/newbot`. Choose a name, for example `OP.see alerts`, and a user name that ends in `bot`.
+2. Copy the token, then: `Get-Clipboard | Set-Content -NoNewline secrets\telegram_bot`. Empty the clipboard: `Set-Clipboard " "`. Whoever has the token controls the bot. BotFather's `/revoke` replaces it.
+3. Open your new bot and send it `/start`. A bot cannot write to you first.
+4. Read the number of your chat with the method `getUpdates` of Telegram's Bot API (`result.message.chat.id`) and save it as `secrets\telegram_chat`. Read the token from its file, so that it never appears on the screen or in the command history.
+
+### 4.2 Connect it to n8n
+
+This needs OP.see running (part 1).
+
+1. As administrator, create a machine token with the scopes `approvals:read` and `notifications:receipt` (`POST /api/v1/tokens`).
+2. `make automation`, open `http://localhost:5678` once to create the n8n owner.
+3. Run `automation/n8n/setup.py` with the variables named at its top. **Known gap:** it needs Python and the `n8n` command in one place with the `/data` volume. The n8n container has no Python, so this step does not work from Compose yet. It was tested with n8n installed directly.
+4. Set `OPSEE_N8N_URL=http://n8n:5678` in `.env`, then `docker compose restart n8n worker`.
 
 ## 5. One person alone
 

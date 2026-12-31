@@ -1,6 +1,6 @@
 # OP.see: Progress
 
-Last updated: 2026-12-31. **Phase 2 is signed and checked live; it waits for one correction and the owner's acceptance. Phases 3 to 8 are built and tested with stand-ins; what is open needs the owner.**
+Last updated: 2026-12-31. **Phase 2 is accepted. Phases 3 to 8 are built and tested with stand-ins; what is open needs the owner.**
 
 ## Phase 0: Architecture and infrastructure planning
 
@@ -50,10 +50,12 @@ Last updated: 2026-12-31. **Phase 2 is signed and checked live; it waits for one
 - [x] `opsee-workflows` pull request merged
 - [x] 2.4 First signed evidence, both services
 - [x] 2.5 Our own evidence verified live, with the corrected script
-- [ ] 2.5 Correction merged: `opsee-workflows` pull request 3 (**owner**)
+- [x] 2.5 Correction merged; check passes from `main`
+- [x] 2.10a Grype digest confirmed by a second source
 - [ ] 2.5a Replacing evidence tried in a real run
 - [ ] 2.7 Report sizes measured
 - [x] New required checks set and read back
+- [x] **Phase 2 accepted by the project owner** (2026-12-31)
 
 ## Phases 3 to 8: built and tested without the owner's accounts
 
@@ -66,7 +68,8 @@ Everything below ran in a cloud workspace. "Open" means that it needs the owner,
 - [x] **Phase 5** Chart, Argo CD, network and image rules, rollback, drift, tested on a real disposable cluster ([report](PHASE_5_REPORT.md))
   - [ ] Open: `opsee-gitops` repository, `opsee-deployer` App, k3d on the laptop
 - [x] **Phase 6** Metrics, alerts, traces, health per version ([report](PHASE_6_REPORT.md))
-  - [ ] Open: Grafana seen by a person; memory metric in the services (pull request 3 in both, **owner**)
+  - [x] Memory metric in the published services
+  - [ ] Open: Grafana seen by a person
 - [x] **Phase 7** GitHub settings as code, plan gate ([report](PHASE_7_REPORT.md))
   - [ ] Open: import and apply
 - [x] **Phase 8** Acceptance, failure, load, backup and security tests with stand-ins ([report](PHASE_8_REPORT.md))
@@ -89,3 +92,4 @@ No phase from 3 to 8 has been accepted by the owner yet.
 | 2026-12-30 | Phase 2 started with standing approval. Failing-test proof and base image comparison done; scanning, signing and verification written; three pull requests open ([PHASE_2_REPORT.md](PHASE_2_REPORT.md)) |
 | 2026-12-31 | Alpine chosen; demo pull requests show 0 critical, high and unrated findings. Phases 3 to 8 built and tested in the cloud on separate commits (branch `phase-3-control-plane`). Nothing merged, signed, published or applied |
 | 2026-12-31 | Three pull requests merged; first public signatures; live check found and corrected a fault in our own check; required checks set. `opsee` synchronised once to the laptop ([PHASE_2_REPORT.md](PHASE_2_REPORT.md)) |
+| 2026-12-31 | Phase 2 accepted and closed: check merged and passing from `main`, new images with the memory metric, Grype digest confirmed. Setup guide written out step by step |
