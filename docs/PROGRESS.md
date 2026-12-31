@@ -64,7 +64,8 @@ Everything below ran in a cloud workspace or in GitHub Actions. "Open" means tha
 - [x] **Phase 3** Control plane, API, worker, dashboard, container ([report](PHASE_3_REPORT.md))
   - [x] Real builds, signatures and scans judged correctly by OP.see's own code
   - [x] `opsee-reader` App and OAuth App created by the owner
-  - [ ] Open: first start with the real Apps; decision on Grype inside OP.see (ADR-024)
+  - [ ] Open: first start with the real Apps ([first-test.md](runbooks/first-test.md))
+  - [x] Grype decided by the owner: CI only for v1, inside OP.see later (ADR-024)
 - [x] **Phase 4** Eight n8n workflows, tested in a real n8n ([report](PHASE_4_REPORT.md))
   - [x] Set up from Docker Compose with `make messages`; bot created by the owner
   - [ ] Open: first real message
@@ -74,12 +75,16 @@ Everything below ran in a cloud workspace or in GitHub Actions. "Open" means tha
 - [x] **Phase 6** Metrics, alerts, traces, health per version ([report](PHASE_6_REPORT.md))
   - [x] Memory metric in the published services
   - [x] Data for every dashboard panel confirmed in a real Prometheus
-  - [ ] Open: Grafana seen by a person
+  - [x] Both dashboards looked at in the real Grafana 13.4.0; OP.see's own page with sample numbers
 - [x] **Phase 7** GitHub settings as code, plan gate ([report](PHASE_7_REPORT.md))
   - [x] Live rulesets of all four repositories equal the code
   - [ ] Open: import and apply
 - [x] **Phase 8** Acceptance, failure, load, backup and security tests with stand-ins ([report](PHASE_8_REPORT.md))
   - [ ] Open: the same with real GitHub, setup test by another person, video, portfolio page
+
+**Closed, not needed:** archiving the old `vulnerability-report` artifact. All 42 unrated findings were reproduced and named on the same base image ([Phase 2 report](PHASE_2_REPORT.md)), and both services left that base image.
+
+**After v1:** Grype inside OP.see's worker, so that interpreter findings that become known after a build are noticed (ADR-024).
 
 No phase from 3 to 8 has been accepted by the owner yet.
 
@@ -100,3 +105,4 @@ No phase from 3 to 8 has been accepted by the owner yet.
 | 2026-12-31 | Three pull requests merged; first public signatures; live check found and corrected a fault in our own check; required checks set. `opsee` synchronised once to the laptop ([PHASE_2_REPORT.md](PHASE_2_REPORT.md)) |
 | 2026-12-31 | Phase 2 accepted and closed: check merged and passing from `main`, new images with the memory metric, Grype digest confirmed. Setup guide written out step by step |
 | 2026-12-31 | `opsee-gitops` published and protected. OP.see judged the real signed images. n8n set up from Compose. All live rulesets equal the OpenTofu code. Complete test suite repeated |
+| 2026-12-31 | Dashboards looked at in the real Grafana, one axis corrected. Before the first real start: OP.see now looks back seven days instead of one, the example no longer deploys by itself, and `tools/check_keys.py` tests the keys without Docker |

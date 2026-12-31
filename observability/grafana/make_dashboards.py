@@ -13,13 +13,14 @@ PLACE = 'environment="$environment"'
 
 
 def panel(number: int, title: str, about: str, queries: list[tuple[str, str]], unit: str = "short", kind: str = "timeseries", width: int = 12, height: int = 8,
-          thresholds: list[tuple[str, float | None]] | None = None) -> dict[str, Any]:  # fmt: skip
+          thresholds: list[tuple[str, float | None]] | None = None, scale: float | None = None) -> dict[str, Any]:  # fmt: skip
     steps = [{"color": c, "value": v} for c, v in thresholds or [("text", None)]]
     options: dict[str, Any] = {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
     if kind == "stat":
         options = {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}
+    custom = {"axisSoftMax": scale} if scale else {}  # a flat zero would otherwise get an axis up to 10000%
     return {"id": number, "title": title, "description": about, "type": kind, "datasource": SOURCE, "gridPos": {"w": width, "h": height, "x": 0, "y": 0},
-            "fieldConfig": {"defaults": {"unit": unit, "min": 0, "noValue": "no data", "thresholds": {"mode": "absolute", "steps": steps}}, "overrides": []}, "options": options,
+            "fieldConfig": {"defaults": {"unit": unit, "min": 0, "noValue": "no data", "thresholds": {"mode": "absolute", "steps": steps}, "custom": custom}, "overrides": []}, "options": options,
             "targets": [{"refId": chr(65 + i), "datasource": SOURCE, "expr": q, "legendFormat": name} for i, (q, name) in enumerate(queries)]}  # fmt: skip
 
 
@@ -38,7 +39,7 @@ def dashboard(uid: str, title: str, panels: list[dict[str, Any]], variables: lis
 BAD_ABOVE_ZERO: list[tuple[str, float | None]] = [("green", None), ("red", 1)]
 SERVICES = dashboard("opsee-services", "Services", [
     panel(1, "Error rate", "Share of real requests answered with 5xx. A deployment fails above 2%.",
-          [(f'sum by (service, digest) (rate(http_requests_total{{{PLACE},{REAL},status=~"5.."}}[1m])) / sum by (service, digest) (rate(http_requests_total{{{PLACE},{REAL}}}[1m])) or sum by (service, digest) (rate(http_requests_total{{{PLACE},{REAL}}}[1m])) * 0', "{{service}} {{digest}}")], "percentunit"),
+          [(f'sum by (service, digest) (rate(http_requests_total{{{PLACE},{REAL},status=~"5.."}}[1m])) / sum by (service, digest) (rate(http_requests_total{{{PLACE},{REAL}}}[1m])) or sum by (service, digest) (rate(http_requests_total{{{PLACE},{REAL}}}[1m])) * 0', "{{service}} {{digest}}")], "percentunit", scale=0.05),
     panel(2, "Slowest 5% of requests", "95th percentile. A deployment fails above 1 second.",
           [(f"histogram_quantile(0.95, sum by (le, service, digest) (rate(http_request_duration_seconds_bucket{{{PLACE},{REAL}}}[1m])))", "{{service}} {{digest}}")], "s"),
     panel(3, "Requests per second", "Without health checks and scrapes. The colour changes with the version.",

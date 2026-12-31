@@ -13,6 +13,8 @@ cp config/setup.example.yaml config/setup.yaml
 
 In `config/setup.yaml`, replace `COMMIT_THAT_CALLERS_PIN` with the commit in the `uses:` line of `opsee-demo-orders/.github/workflows/ci.yml`. Then `make setup`.
 
+Little memory, or keys that were never used? Follow [first-test.md](first-test.md) first.
+
 ## 2. GitHub (only the owner can do this)
 
 Never put a key into a chat, a ticket or Git. The folder `secrets/` is ignored by Git. The commands are for PowerShell, in the folder `opsee`. First: `New-Item -ItemType Directory -Force secrets`.
@@ -67,6 +69,8 @@ make traffic                                                    # in a second wi
 Keep `opsee-gitops` in a folder of its own, outside `opsee` and outside every other Git repository.
 
 Set `OPSEE_PROMETHEUS_URL=http://host.docker.internal:30090` in `.env` and run `docker compose up -d`.
+
+Only now set `auto_promote: true` for `dev` in `config/setup.yaml`, if new eligible versions should go there by themselves, and run `make setup` again. Without a cluster, OP.see would write to `opsee-gitops` and then wait in vain.
 
 ## 4. Messages (optional)
 

@@ -17,7 +17,7 @@ services:
     runtime: python
     trusted_workflow: Soham-o/opsee-workflows/.github/workflows/release-build.yml
     environments:
-      dev: { policy: standard@1, gitops_path: apps/payments-dev.yaml, argocd_app: payments-dev, health_url: "http://host.docker.internal:30081/readyz", auto_promote: true }
+      dev: { policy: standard@1, gitops_path: apps/payments-dev.yaml, argocd_app: payments-dev, health_url: "http://host.docker.internal:30081/readyz", auto_promote: false }
       staging: { policy: standard@1, gitops_path: apps/payments-staging.yaml, argocd_app: payments-staging, health_url: "http://host.docker.internal:30082/readyz" }
       prod-sim: { policy: standard@1, gitops_path: apps/payments-prod-sim.yaml, argocd_app: payments-prod-sim, health_url: "http://host.docker.internal:30083/readyz" }
   - slug: orders
@@ -29,6 +29,6 @@ services:
     trusted_workflow: Soham-o/opsee-workflows/.github/workflows/release-build.yml
     depends_on: [payments]
     environments:
-      dev: { policy: standard@1, gitops_path: apps/orders-dev.yaml, argocd_app: orders-dev, health_url: "http://host.docker.internal:30091/readyz", auto_promote: true }
+      dev: { policy: standard@1, gitops_path: apps/orders-dev.yaml, argocd_app: orders-dev, health_url: "http://host.docker.internal:30091/readyz", auto_promote: false }
       staging: { policy: standard@1, gitops_path: apps/orders-staging.yaml, argocd_app: orders-staging, health_url: "http://host.docker.internal:30092/readyz" }
       prod-sim: { policy: standard@1, gitops_path: apps/orders-prod-sim.yaml, argocd_app: orders-prod-sim, health_url: "http://host.docker.internal:30093/readyz" }

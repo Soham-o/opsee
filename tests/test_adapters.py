@@ -171,6 +171,24 @@ def test_a_run_is_read_from_the_api(key: str) -> None:
     assert cursor > "2026-12-30T10:00:00+00:00"
 
 
+def test_the_first_look_goes_back_a_week(key: str) -> None:
+    now = dt.datetime.now(dt.UTC)
+    ages = {1: 0.1, 2: 6.5, 3: 8}
+    made = [{"id": i, "updated_at": (now - dt.timedelta(days=days)).isoformat()} for i, days in ages.items()]
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        return (
+            fake(request)
+            if request.url.path != "/repos/o/quiet/actions/runs"
+            else httpx2.Response(200, json={"workflow_runs": made})
+        )
+
+    fake = FakeGitHub()
+    runs = GitHubRuns(GitHubApp(http(answer), "123", key))
+    assert runs.runs_since("o/quiet", None)[0] == [1, 2]
+    assert runs.runs_since("o/quiet", now.isoformat())[0] == []
+
+
 def test_the_gitops_commit_changes_one_line_and_survives_competition(key: str) -> None:
     fake = FakeGitHub()
     gitops = GitHubGitOps(GitHubApp(http(fake), "123", key), "Soham-o/opsee-gitops", "main")

@@ -278,7 +278,9 @@ Everything else in the brief is kept.
 
 **Decision for v1.** Grype stays in CI. The gap is written down here, in the known limitations and in the Phase 3 report.
 
-**Recommended next.** Run the same pinned Grype in the worker and count its findings in the same policy, as CI does. Cost: a second vulnerability database to download and keep up to date, and more memory while scanning. This needs the owner's decision.
+**Recommended next.** Run the same pinned Grype in the worker and count its findings in the same policy, as CI does. Cost: a second vulnerability database to download and keep up to date, and more memory while scanning. 
+
+**Owner's decision (2026-12-31).** Grype stays in CI only for v1, so that OP.see stays small. Adding it to the worker is a planned improvement after v1.
 
 ## 4. Known limitations
 

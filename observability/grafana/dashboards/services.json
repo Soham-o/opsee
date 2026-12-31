@@ -72,6 +72,9 @@
         "value": null
        }
       ]
+     },
+     "custom": {
+      "axisSoftMax": 0.05
      }
     },
     "overrides": []
@@ -125,7 +128,8 @@
         "value": null
        }
       ]
-     }
+     },
+     "custom": {}
     },
     "overrides": []
    },
@@ -178,7 +182,8 @@
         "value": null
        }
       ]
-     }
+     },
+     "custom": {}
     },
     "overrides": []
    },
@@ -231,7 +236,8 @@
         "value": null
        }
       ]
-     }
+     },
+     "custom": {}
     },
     "overrides": []
    },
@@ -288,7 +294,8 @@
         "value": 1
        }
       ]
-     }
+     },
+     "custom": {}
     },
     "overrides": []
    },

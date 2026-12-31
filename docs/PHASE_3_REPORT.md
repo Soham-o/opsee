@@ -10,7 +10,7 @@ The control plane: policy engine, both state machines, intake, evidence, approva
 
 | Check | Result |
 |---|---|
-| Tests on a real PostgreSQL 16 with the real job queue | 189 of 189 |
+| Tests on a real PostgreSQL 16 with the real job queue | 192 of 192 |
 | Coverage | 95% overall; policy engine and state machines 100% including branches |
 | Random sequences of 16 kinds of events, 60 sequences per run | None reached a commit without the approvals the policy asked for |
 | Every endpoint against 11 kinds of callers (more than 400 combinations) | Only the specified ones are let in |
@@ -40,7 +40,7 @@ On 2026-12-31 OP.see's own code judged the two images that GitHub had built and 
 | As it is | Six kinds of evidence verified, 9 of 9 rules pass, **eligible** | The same |
 | The trusted workflow commit differs in one digit | Five kinds invalid, **blocked** | The same |
 
-**What the scan does not see.** Trivy found nothing in both images, but it says nothing about the Python interpreter, where Grype finds 11 medium and 4 low entries in CI. Grype stays in CI for v1. **It should be added to OP.see later**, because a serious finding in Python that becomes known after the build would not be noticed in a running version ([ADR-024](TECHNOLOGY_DECISIONS.md)).
+**What the scan does not see.** Trivy found nothing in both images, but it says nothing about the Python interpreter, where Grype finds 11 medium and 4 low entries in CI. Grype stays in CI for v1. **The owner decided to add it to OP.see after v1**, because a serious finding in Python that becomes known after the build would not be noticed in a running version ([ADR-024](TECHNOLOGY_DECISIONS.md)).
 
 **Space:** the scanner's database needs about 1.9 GB on disk.
 

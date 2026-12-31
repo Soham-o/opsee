@@ -17,6 +17,7 @@ from opsee.errors import TemporaryFailure
 from opsee.ports import GitOpsFile, Job, Run
 
 DIGEST_LINE = re.compile(r"^(?P<head>[ \t]*digest:[ \t]*)\"?(?P<digest>sha256:[0-9a-f]{64})?\"?[ \t]*$", re.M)
+FIRST_LOOK = dt.timedelta(days=7)  # a service that was registered today should not look empty
 
 
 def _time(value: str | None) -> dt.datetime | None:
@@ -89,9 +90,9 @@ class GitHubRuns:
         return tuple(dict.fromkeys(names))
 
     def runs_since(self, repository: str, cursor: str | None) -> tuple[Sequence[int], str]:
-        """Completed runs since the cursor, with ten minutes of overlap for runs that finished late."""
+        """Completed runs since the cursor (the first time: of the last week), with ten minutes of overlap for runs that finished late."""
         start = dt.datetime.now(dt.UTC)
-        since = dt.datetime.fromisoformat(cursor) - dt.timedelta(minutes=10) if cursor else start - dt.timedelta(days=1)
+        since = dt.datetime.fromisoformat(cursor) - dt.timedelta(minutes=10) if cursor else start - FIRST_LOOK
         found: list[int] = []
         for page in range(1, 11):
             data = self._app.call("GET", repository, "/actions/runs",

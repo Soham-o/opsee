@@ -16,7 +16,7 @@ Date: 2026-12-31. Status: **technical validation done; repeated in full on 2026-
 
 **Partly shown with real GitHub data:** a real build of each service was read, checked and judged by OP.see's own code, and refused when the trusted commit was changed (AC-1 up to the decision, AC-8). See the [Phase 3 report](PHASE_3_REPORT.md).
 
-**The final run:** 189 component tests (95% coverage), 30 cluster tests, 16 n8n tests, 6 OpenTofu tests, 4 tests of the plan gate, 6 dashboard tests, the alert rules, and 60, 35 and 42 tests in the published repositories. All passed.
+**The final run:** 192 component tests (189 in the complete run, three added after it) (95% coverage), 30 cluster tests, 16 n8n tests, 6 OpenTofu tests, 4 tests of the plan gate, 6 dashboard tests, the alert rules, and 60, 35 and 42 tests in the published repositories. All passed.
 
 ## Failure simulation
 
