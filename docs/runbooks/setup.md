@@ -1,6 +1,6 @@
 # Runbook: first setup
 
-Needs Docker, about 6 GB of free memory for everything, `make`, `k3d`, `kubectl`, `helm` and the `argocd` command line tool (v3.6.6, the version of the server). About 30 minutes; this estimate has not been tested by another person.
+Needs Docker, about 6 GB of free memory for everything, `make`, `k3d`, `kubectl`, `helm` and the `argocd` command line tool (v3.6.6, the version of the server). About 30 minutes; this estimate has not been tested by another person. If you want to be that person: [clean-install-test.md](clean-install-test.md).
 
 ## 1. OP.see alone
 
