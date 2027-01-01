@@ -1,0 +1,16 @@
+# Added to ../../compose.yaml by `make connect`, once the cluster exists. OP.see joins the cluster's own Docker network, so both sides
+# reach each other by name. `host.docker.internal` would not do: on Linux it cannot reach ports that are published on 127.0.0.1 only.
+services:
+  api:
+    networks: { inside: {}, cluster: { aliases: [opsee-api] } }
+  worker:
+    networks: { inside: {}, cluster: { aliases: [opsee-worker] } }
+    environment:
+      OPSEE_ARGOCD_URL: http://k3d-opsee-server-0:30080
+      OPSEE_PROMETHEUS_URL: http://k3d-opsee-server-0:30090
+      OPSEE_HEALTH_HOSTS: k3d-opsee-server-0
+  grafana:
+    networks: { inside: {}, cluster: {} }
+    environment: { PROMETHEUS_URL: "http://k3d-opsee-server-0:30090" }
+networks:
+  cluster: { external: true, name: k3d-opsee }

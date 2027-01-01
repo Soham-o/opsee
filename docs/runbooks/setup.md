@@ -61,14 +61,16 @@ As 2.3, with these differences:
 ```bash
 git clone https://github.com/Soham-o/opsee-gitops ~/opsee-gitops
 make cluster GITOPS=~/opsee-gitops
-argocd login localhost:30080 --plaintext --username admin      # password: argocd admin initial-password -n argocd
-argocd account generate-token --account opsee > secrets/argocd_access
+make connect                                                    # a read-only Argo CD token, and one network for both
+make preflight                                                  # asks every live connection once; changes nothing
 make traffic                                                    # in a second window
 ```
 
 Keep `opsee-gitops` in a folder of its own, outside `opsee` and outside every other Git repository.
 
-Set `OPSEE_PROMETHEUS_URL=http://host.docker.internal:30090` in `.env` and run `docker compose up -d`.
+`make tools` installs the pinned `k3d`, `kubectl` and `argocd` on 64-bit Linux and WSL. `make connect` also writes `COMPOSE_FILE=` into `.env`; remove that line after you delete the cluster, because its network is gone then.
+
+The first deployment, a crash on purpose and the way back: [live-deployment.md](live-deployment.md).
 
 Only now set `auto_promote: true` for `dev` in `config/setup.yaml`, if new eligible versions should go there by themselves, and run `make setup` again. Without a cluster, OP.see would write to `opsee-gitops` and then wait in vain.
 

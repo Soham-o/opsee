@@ -39,7 +39,7 @@
 | **Least privilege** | Two GitHub Apps: one can only read two repositories, the other can only write to one. Permissions read back from GitHub |
 | **Evidence, not trust** | 6 kinds of evidence per image. When one trusted value is changed, the genuine evidence is refused: 7 of 7 variants |
 | **Policy as code** | 9 rules decide before any environment. The policy engine and state machines have 100% branch coverage |
-| **Tests** | 196 component tests on a real PostgreSQL; 30 acceptance and failure tests on a real, disposable cluster |
+| **Tests** | 196 component tests on a real PostgreSQL; 31 acceptance and failure tests on a real, disposable cluster, also in [GitHub Actions](.github/workflows/integration.yml) |
 | **Speed** | 334 webhooks per second, 95% answered within 86 ms |
 | **Recovery** | 9 injected failures, each finished its release within the limit of 10 minutes |
 | **Known vulnerabilities** | None in OP.see's own Python and npm packages (`pip-audit`, `npm audit`). Trivy finds none in both demo images; Grype finds 11 medium and 4 low in their Python interpreter |

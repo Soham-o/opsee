@@ -33,7 +33,7 @@ If the build stops while downloading, see [operations.md](operations.md).
 
 The first look at GitHub goes back seven days. Older builds do not appear.
 
-**Not tested here:** a write by `opsee-deployer`. That is part of the first real deployment, with a cluster.
+**Not tested here:** a write by `opsee-deployer`. That is part of the [first live deployment](live-deployment.md), with a cluster.
 
 ## 3. Telegram through n8n
 

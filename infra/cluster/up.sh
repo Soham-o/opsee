@@ -28,6 +28,20 @@ kube patch configmap argocd-cmd-params-cm -n argocd --type merge -p '{"data":{"s
 kube patch service argocd-server -n argocd --type merge -p '{"spec":{"type":"NodePort","ports":[{"name":"http","port":80,"targetPort":8080,"nodePort":30080}]}}'
 kube rollout restart deployment/argocd-server -n argocd
 kube apply -f "$gitops/cluster/namespaces.yaml" -f "$gitops/cluster/admission.yaml"
+# The namespaces refuse everything that is not allowed by name. Requests through a node port keep an address of the cluster's Docker network,
+# which differs between computers and so is not in Git. Only this network may connect, and only to port 8080. Pods have other addresses.
+network="$(docker network inspect k3d-opsee -f '{{range .IPAM.Config}}{{println .Subnet}}{{end}}' | grep -m1 -F .)"
+for place in dev staging prod-sim; do
+  kube apply -n "$place" -f - <<EOF
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: node-port-clients }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress: [{ ports: [{ port: 8080 }], from: [{ ipBlock: { cidr: "$network" } }] }]
+EOF
+done
 kube apply -f "$gitops/argocd/projects.yaml" -f "$gitops/argocd/applications.yaml"
 
 kube apply -f monitoring.yaml

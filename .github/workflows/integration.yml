@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   schedule: [{ cron: "23 4 * * 1" }]
   pull_request:
-    paths: [src/**, infra/**, automation/**, config/**, observability/**, repos/opsee-gitops/**, verification/e2e/**, verification/phase-4/**, Dockerfile, compose.yaml, requirements*.txt, .github/workflows/integration.yml]
+    paths: [src/**, infra/**, automation/**, config/**, observability/**, repos/opsee-gitops/**, verification/e2e/**, verification/phase-4/**, Dockerfile, compose.yaml, Makefile, tools/**, requirements*.txt, .github/workflows/integration.yml]
 permissions: {}
 concurrency: { group: "integration-${{ github.ref }}", cancel-in-progress: true }
 jobs:
@@ -72,3 +72,65 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: n8n, path: reports, retention-days: 14 }
+  rehearsal:
+    # The commands of docs/runbooks/live-deployment.md on a fresh machine, up to the point where real keys are needed.
+    name: Setup rehearsal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: OP.see alone
+        run: |
+          make tools && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          make up
+          make admin
+          pin=$(grep -ohE 'release-build.yml@[0-9a-f]{40}' repos/opsee-demo-orders/.github/workflows/ci.yml | head -1 | cut -d@ -f2)
+          sed "s/COMMIT_THAT_CALLERS_PIN/$pin/" config/setup.example.yaml > config/setup.yaml
+          make setup
+          sed -i '/prod-sim:/s/standard@1/demonstration@1/' config/setup.yaml && echo "OPSEE_DEMO_MODE=true" >> .env
+          make setup # the change to the demonstration policy must be accepted for services that exist
+          curl --fail --silent http://localhost:8080/readyz
+      - name: Messages
+        run: |
+          printf '1:not-a-real-bot' > secrets/telegram_bot && printf 1 > secrets/telegram_chat
+          make messages
+          echo "OPSEE_N8N_URL=http://n8n:5678" >> .env
+      - name: Cluster
+        run: |
+          git clone --quiet https://github.com/Soham-o/opsee-gitops ~/opsee-gitops
+          make cluster GITOPS=~/opsee-gitops
+          make connect
+      - name: Every connection
+        run: for try in $(seq 8); do make preflight && exit 0; sleep 15; done; exit 1
+      - name: A published image runs in the cluster and answers the worker
+        run: |
+          sed 's/digest: ""/digest: sha256:374b167334d34268b722d3f8cbdbf55b24759136e2e1e99e46fa0b41bdf8abd6/' ~/opsee-gitops/apps/payments-dev.yaml > /tmp/values.yaml
+          helm template payments repos/opsee-gitops/charts/service -f /tmp/values.yaml | kubectl --context k3d-opsee apply -n dev -f -
+          kubectl --context k3d-opsee rollout status deployment/payments -n dev --timeout=180s
+          kubectl --context k3d-opsee get pods -n dev -l app.kubernetes.io/name=payments -o jsonpath='{.items[0].status.containerStatuses[0].imageID}' | grep 374b167334d34268b722d3f8cbdbf55b24759136e2e1e99e46fa0b41bdf8abd6
+          docker compose exec -T worker python - < verification/e2e/first_answer.py
+          for _ in $(seq 8); do # new pods, as in every deployment
+            kubectl --context k3d-opsee rollout restart deployment/payments -n dev
+            kubectl --context k3d-opsee rollout status deployment/payments -n dev --timeout=180s
+            docker compose exec -T worker python - < verification/e2e/first_answer.py
+          done
+      - name: Grafana can ask the cluster's Prometheus
+        run: |
+          make monitoring
+          for _ in $(seq 30); do curl --silent --fail http://localhost:3000/api/health >/dev/null && break; sleep 2; done
+          curl --silent --fail --user "admin:$(cat secrets/grafana_admin)" http://localhost:3000/api/datasources/uid/prometheus/health
+      - name: What it needs
+        run: docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}'; free -m; docker system df; df -h /
+      - name: Collect logs
+        if: always()
+        run: |
+          mkdir -p reports
+          docker compose --profile automation --profile monitoring logs --no-color > reports/compose.txt 2>&1 || true
+          for what in "get all -A -o wide" "get events -A --sort-by=.lastTimestamp" "get applications.argoproj.io -n argocd" "logs -n monitoring deployment/prometheus --tail=100"; do
+            kubectl --context k3d-opsee $what >> reports/cluster.txt 2>&1 || true
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: rehearsal, path: reports, retention-days: 14 }
