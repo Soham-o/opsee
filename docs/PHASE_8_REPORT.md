@@ -27,6 +27,8 @@ Date: 2026-12-31. Status: **accepted by the owner on 2026-12-31, with the open p
 
 **The final run:** 196 component tests (95% coverage; the last seven were added after the complete run, and all component tests were repeated), 30 cluster tests, 16 n8n tests, 6 OpenTofu tests, 4 tests of the plan gate, 6 dashboard tests, the alert rules, and 60, 35 and 42 tests in the published repositories. All passed.
 
+**Update 2027-01-01: the cluster and n8n tests now also run in GitHub Actions** ([integration.yml](../.github/workflows/integration.yml)), weekly and for every change that could break them. First complete results there: [30 of 30](https://github.com/Soham-o/opsee/actions/runs/53103018217) in 16 minutes, and [31 of 31](https://github.com/Soham-o/opsee/actions/runs/53103020634) in 18 minutes with the new test "a version that keeps crashing is taken back"; n8n 16 of 16. The same workflow rehearses the setup for the live deployment without keys. GitHub, signatures and scans are still stand-ins in the cluster tests. The [live deployment](runbooks/live-deployment.md), the independent security review and the installation by another person are still open.
+
 ## Failure simulation
 
 Each part hung for at least 12 seconds during a release. It still accepted connections, which is harder than a clean stop.

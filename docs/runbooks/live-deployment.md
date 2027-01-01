@@ -19,6 +19,8 @@ Goal: one approved version goes through OP.see, `opsee-gitops` and Argo CD into 
 | Cost | 4 core hours for every hour, from your free monthly hours; check [your usage](https://github.com/settings/billing) first | none |
 | Tried | not yet; the same commands run on a GitHub Actions machine | not yet |
 
+Measured in the rehearsal on 2027-01-01, at rest: cluster 1.25 GB, n8n 420 MB, Grafana 250 MB, API, worker and database 170 MB together. A scan may take the worker up to 1 GB for a while. On disk: 6.4 GB of images and 2.7 GB of data, without the scanner's database of about 1.9 GB.
+
 ### A: Codespace
 
 On your computer, in the folder `opsee`, with the `gh` command line tool:
