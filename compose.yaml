@@ -143,6 +143,7 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
+      PROMETHEUS_URL: http://host.docker.internal:30090 # with the cluster: infra/cluster/compose.yaml
     secrets: [grafana_admin]
     ports: ["127.0.0.1:3000:3000"]
     extra_hosts: ["host.docker.internal:host-gateway"]

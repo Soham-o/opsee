@@ -72,7 +72,8 @@ Unless a line says otherwise, everything below ran in a cloud workspace or in Gi
   - [ ] Open: first message through n8n
 - [x] **Phase 5** Chart, Argo CD, network and image rules, rollback, drift, tested on a real disposable cluster ([report](PHASE_5_REPORT.md))
   - [x] `opsee-gitops` published and protected; `opsee-deployer` App created by the owner
-  - [ ] Open: **first real deployment** (write by `opsee-deployer`, Argo CD, k3d). Codespaces declined by the owner on 2026-12-31
+  - [ ] Open: **first real deployment** (write by `opsee-deployer`, Argo CD, k3d). Steps: [live-deployment.md](runbooks/live-deployment.md)
+  - [x] Setup for it rehearsed on a fresh machine in GitHub Actions. This found three faults that would have stopped it: k3d refused the port settings, OP.see could not reach the cluster on Linux, and the network rules refused the health check
 - [x] **Phase 6** Metrics, alerts, traces, health per version ([report](PHASE_6_REPORT.md))
   - [x] Memory metric in the published services
   - [x] Data for every dashboard panel confirmed in a real Prometheus
