@@ -1,0 +1,66 @@
+# The slow tests: a real cluster, real Argo CD, a real n8n. Not a required check, because it does not run for every pull request.
+# GitHub, the scanner's results and Telegram are stand-ins (see verification/e2e/stack.py). No secret is used.
+name: Integration
+on:
+  workflow_dispatch:
+  schedule: [{ cron: "23 4 * * 1" }]
+  pull_request:
+    paths: [src/**, infra/**, automation/**, config/**, observability/**, repos/opsee-gitops/**, verification/e2e/**, verification/phase-4/**, Dockerfile, compose.yaml, requirements*.txt, .github/workflows/integration.yml]
+permissions: {}
+concurrency: { group: "integration-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  cluster:
+    name: Cluster and failures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions: { contents: read }
+    env: { RIG: /tmp/rig, TOOLS: /tmp/rig/bin, KUBECONFIG: /tmp/rig/kubeconfig, PGHOST: /tmp, PGPORT: "5544", PGUSER: postgres }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - run: "pip install --require-hashes --only-binary :all: -r requirements-dev.txt"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq redis-server postgresql-16 >/dev/null
+      - name: Tools, cluster, database and images
+        run: sudo -E verification/e2e/setup.sh
+      - name: Deployment, approvals, blocks, rollback, crashes, rebuild and backup
+        run: |
+          set -o pipefail
+          sudo -E env "PATH=$PATH" python -m pytest verification/e2e -v -s -p no:cacheprovider --junitxml=reports/cluster.xml 2>&1 | tee verification/e2e/results/ci.txt
+      - name: Collect logs
+        if: always()
+        run: |
+          mkdir -p reports/logs
+          sudo cp /tmp/e2e/*.log /tmp/rig/k3s.log /tmp/pg.log reports/logs/ || true
+          for what in "get nodes,pods -A -o wide" "get events -A --sort-by=.lastTimestamp" "get applications.argoproj.io -n argocd -o yaml"; do
+            sudo -E "$TOOLS/kubectl" $what >> reports/logs/cluster.txt 2>&1 || true
+          done
+          sudo chown -R "$USER" reports verification/e2e/results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: cluster, path: "reports\nverification/e2e/results", retention-days: 14 }
+  messages:
+    name: n8n delivery and retry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - run: "pip install --require-hashes --only-binary :all: -r requirements-dev.txt"
+      - name: The workflows from Git in the pinned n8n image
+        run: |
+          mkdir -p /tmp/bin /tmp/n8n-test reports
+          ln -s "$PWD/verification/phase-4/in-docker.sh" /tmp/bin/n8n
+          ln -s "$PWD/verification/phase-4/in-docker.sh" /tmp/bin/node
+          docker pull --quiet "$(grep -om1 'n8nio/n8n:[^ ]*' compose.yaml)"
+          N8N_COMMAND=/tmp/bin/n8n NODE_COMMAND=/tmp/bin/node python -m pytest verification/phase-4 -v -p no:cacheprovider --basetemp=/tmp/n8n-test/run --junitxml=reports/n8n.xml
+      - name: Collect logs
+        if: always()
+        run: cp /tmp/n8n-test/run/n8n*/n8n.log reports/ || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: n8n, path: reports, retention-days: 14 }

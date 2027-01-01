@@ -22,7 +22,7 @@ make setup
 
 The example has `auto_promote: false` everywhere. Leave it so until a cluster runs: with `true`, OP.see writes the new digest to the public `opsee-gitops` and then waits for an Argo CD that is not there.
 
-If the build stops at `wget`, see [operations.md](operations.md).
+If the build stops while downloading, see [operations.md](operations.md).
 
 | Look | It proves |
 |---|---|

@@ -13,7 +13,10 @@ RUN npm run build
 FROM ${BASE_IMAGE} AS tools
 WORKDIR /tools
 COPY tools/checksums/tools.sha256 .
-RUN wget -q https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_linux_amd64.tar.gz \
+# curl tries every address of the download server, and tries again. BusyBox wget tries one address, once.
+RUN apk add --no-cache curl \
+    && curl --fail --silent --show-error --location --retry 6 --retry-all-errors --retry-max-time 300 --connect-timeout 10 --remote-name-all \
+        https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_linux_amd64.tar.gz \
         https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz \
     && sha256sum -c tools.sha256 \
     && tar xzf gh_2.107.0_linux_amd64.tar.gz --strip-components=2 gh_2.107.0_linux_amd64/bin/gh \
