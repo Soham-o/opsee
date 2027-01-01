@@ -27,14 +27,14 @@ jobs:
       - name: Deployment, approvals, blocks, rollback, crashes, rebuild and backup
         run: |
           set -o pipefail
+          mkdir -p reports/logs # before the tests, which run as root
           sudo -E env "PATH=$PATH" python -m pytest verification/e2e -v -s -p no:cacheprovider --junitxml=reports/cluster.xml 2>&1 | tee verification/e2e/results/ci.txt
       - name: Collect logs
         if: always()
         run: |
-          mkdir -p reports/logs
           sudo cp /tmp/e2e/*.log /tmp/rig/k3s.log /tmp/pg.log reports/logs/ || true
           for what in "get nodes,pods -A -o wide" "get events -A --sort-by=.lastTimestamp" "get applications.argoproj.io -n argocd -o yaml"; do
-            sudo -E env "PATH=$PATH" "$TOOLS/kubectl" $what >> reports/logs/cluster.txt 2>&1 || true
+            sudo -E "$TOOLS/kubectl" $what >> reports/logs/cluster.txt 2>&1 || true
           done
           sudo chown -R "$USER" reports verification/e2e/results
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
