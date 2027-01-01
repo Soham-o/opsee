@@ -22,5 +22,5 @@ scrape_configs:
       - { regex: "python_gc_.*", source_labels: [__name__], action: drop }
   - job_name: opsee
     static_configs:
-      - { targets: ["host.k3d.internal:9181"], labels: { component: api } }
-      - { targets: ["host.k3d.internal:9182"], labels: { component: worker } }
+      - { targets: ["opsee-api:9181"], labels: { component: api } }
+      - { targets: ["opsee-worker:9182"], labels: { component: worker } }

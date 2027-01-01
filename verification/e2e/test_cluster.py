@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import signal
+import subprocess
 import time
 import urllib.error
 import urllib.request
 
 import pytest
-from stack import PORTS, Stack, kubectl, run, wait
+from stack import PORTS, ROOT, TOOLS, Stack, kubectl, run, wait
 
 BROKEN_IN_PRODUCTION = (
     'while read l; do case "$l" in *prod-sim.svc*) export FAULT_MODE=errors;; esac; done </etc/resolv.conf; exec python -m orders'
@@ -164,6 +166,21 @@ def test_ac_6_errors_after_the_deployment_bring_the_old_version_back(stack: Stac
     print(f"recovery took {incident[0]['seconds']:.0f} s")
     observed = stack.sql("SELECT observed FROM health_checks WHERE deployment_id = %s AND NOT passed", failed["id"])[0]["observed"]
     assert observed["error_rate"] > 0.02
+
+
+def test_a_version_that_keeps_crashing_is_taken_back(stack: Stack) -> None:
+    """The same script as in the live runbook. The image is fine; its pods are deleted again and again."""
+    digest = stack.build("orders")
+    release = stack.release(digest, "promoting")
+    env = {**os.environ, "KUBECTL": str(TOOLS / "kubectl"), "HEALTHY_SECONDS": "4", "WAIT_SECONDS": "300"}
+    script = subprocess.Popen([str(ROOT / "tools/crash_new_version.sh"), "orders", "prod-sim"], env=env)
+    stack.to_production(release)
+    failed = stack.deployed(release, "prod-sim", "failed", seconds=200)
+    assert "http" in failed["failure_reason"]
+    assert script.wait(200) == 0
+    wait("the old version", lambda: stack.running("orders", "prod-sim") == {MEMORY["orders"]}, 60)
+    text = "SELECT id FROM deployments WHERE rollback_of_id = %s AND status = 'succeeded'"
+    assert wait("the rollback", lambda: stack.sql(text, failed["id"]), 120)
 
 
 def test_ac_3_and_12_two_approvals_and_a_late_finding(stack: Stack) -> None:

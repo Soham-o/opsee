@@ -2,6 +2,8 @@
 .DEFAULT_GOAL := help
 GITHUB_ID ?= 168807234
 GITHUB_LOGIN ?= Soham-o
+SERVICE ?= payments
+PLACE ?= prod-sim
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /|/' | column -t -s '|'
@@ -30,6 +32,18 @@ monitoring: ## Start Grafana and Jaeger
 cluster: ## Create or repair the local cluster (GITOPS=path of opsee-gitops)
 	infra/cluster/up.sh
 
+tools: ## Install the pinned k3d, kubectl and argocd into ~/.local/bin (Linux, WSL, Codespaces)
+	infra/cluster/tools.sh
+
+connect: ## Connect OP.see and the cluster (after `make cluster`)
+	infra/cluster/connect.sh
+
+preflight: ## Test every live connection; changes nothing
+	docker compose exec -T worker python - < tools/preflight.py
+
+crash: ## Crash the next version of SERVICE in PLACE to see OP.see go back (start it before you approve)
+	tools/crash_new_version.sh $(SERVICE) $(PLACE)
+
 traffic: ## Send requests to the demo services
 	python3 tools/traffic.py
 
@@ -46,4 +60,4 @@ check: ## Lint, types and tests (needs Python 3.12 and PostgreSQL)
 	ruff format --check src tests && ruff check src tests && mypy && pytest --cov=opsee --cov-branch --cov-fail-under=80
 	cd dashboard && npm test && npm run build
 
-.PHONY: help secrets up admin setup messages monitoring cluster traffic audit backup down check
+.PHONY: help secrets up admin setup messages monitoring cluster tools connect preflight crash traffic audit backup down check
