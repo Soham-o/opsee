@@ -9,6 +9,8 @@ Goal: one approved version goes through OP.see, `opsee-gitops` and Argo CD into 
 - Use `payments` only. `orders` can stay empty.
 - All commands run in the folder `opsee`, in Ubuntu (WSL) or in a Codespace.
 
+**Before you start:** the pull request "Let OP.see measure health" in `opsee-gitops` must be merged. Without it, the network rules refuse OP.see's health check and every deployment fails. `grep -c ipBlock ~/opsee-gitops/charts/service/templates/all.yaml` must print `1` after part 4 has cloned the repository.
+
 ## 1. Choose the machine
 
 | | A: Codespace, 4 cores and 16 GB | B: this computer, two stages |

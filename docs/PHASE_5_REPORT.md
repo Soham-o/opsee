@@ -45,6 +45,6 @@ First commit `704ce5f4b09c1745628d6cf551f1ae0a3b351641`; its check `Charts and v
 ## Not proven
 
 - Argo CD reading the published `opsee-gitops`.
-- k3d itself and `infra/cluster/up.sh`. The manifests were applied to the test cluster by the test, not by this script.
+- k3d itself and `infra/cluster/up.sh`. The manifests were applied to the test cluster by the test, not by this script. **Update 2027-01-01:** the job "Setup rehearsal" in GitHub Actions now runs both, and found three faults that the tests could not see: k3d refused the port settings, OP.see could not reach the cluster on Linux, and the network rules refused OP.see's health check.
 - Writing to the real `opsee-gitops` through the `opsee-deployer` App.
 - The memory limits on the laptop.
