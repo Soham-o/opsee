@@ -81,7 +81,7 @@ services:
 
   n8n-files: # gives the empty volume to n8n's own user, once
     profiles: [automation]
-    image: n8nio/n8n:2.49.9@sha256:ad0b4e4601b7bdc1bcf21aa19532001536e6db37410854a5bd8558351f08eeea
+    image: n8nio/n8n:3.7.6@sha256:159f0a34add1ebc16dfc788997f2c2d7efafc505527ce735564245520df7d7b4
     user: "0"
     entrypoint: [chown, "1000:1000", /data]
     network_mode: none
@@ -92,7 +92,7 @@ services:
   n8n:
     profiles: [automation]
     depends_on: { n8n-files: { condition: service_completed_successfully } }
-    image: n8nio/n8n:2.49.9@sha256:ad0b4e4601b7bdc1bcf21aa19532001536e6db37410854a5bd8558351f08eeea
+    image: n8nio/n8n:3.7.6@sha256:159f0a34add1ebc16dfc788997f2c2d7efafc505527ce735564245520df7d7b4
     restart: unless-stopped
     environment:
       N8N_DIAGNOSTICS_ENABLED: "false"
@@ -115,7 +115,7 @@ services:
   n8n-setup: # puts the workflows from Git and their credentials into n8n: make messages
     profiles: [setup]
     depends_on: { n8n-files: { condition: service_completed_successfully } }
-    image: n8nio/n8n:2.49.9@sha256:ad0b4e4601b7bdc1bcf21aa19532001536e6db37410854a5bd8558351f08eeea
+    image: n8nio/n8n:3.7.6@sha256:159f0a34add1ebc16dfc788997f2c2d7efafc505527ce735564245520df7d7b4
     entrypoint: [node, /setup/setup.mjs]
     environment:
       N8N_DIAGNOSTICS_ENABLED: "false"
