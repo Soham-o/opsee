@@ -6,7 +6,7 @@ servers: 1
 image: rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956
 kubeAPI: { hostIP: "127.0.0.1", hostPort: "6550" }
 ports:
-  - { port: "127.0.0.1:30080-30093:30080-30093", nodeFilters: ["server:0"] }
+  - { port: "127.0.0.1:30080-30093:30080-30093", nodeFilters: ["server:0:direct"] } # direct: there is no load balancer in front
 options:
   k3d: { wait: true, timeout: 120s, disableLoadbalancer: true }
   k3s:
