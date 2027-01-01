@@ -184,6 +184,7 @@ def test_forged_changed_and_old_messages_are_refused(rig: Rig) -> None:
 def test_a_repeated_event_is_sent_once_even_after_a_restart(rig: Rig) -> None:
     identifier, _, _ = rig.event("deployment.succeeded", {**WHAT, "kind": "promote"})
     before = len(rig.out.messages)
+    time.sleep(3)  # n8n saves what it has sent just after its answer. OP.see never repeats an event before ten seconds have passed.
     assert rig.event("deployment.succeeded", WHAT, identifier)[1:] == (200, '{"status":"duplicate"}')
     rig.stop()
     rig.start()

@@ -16,7 +16,12 @@ curl -sSfL -o "$install/argocd-install.yaml" "https://raw.githubusercontent.com/
 
 kube create namespace argocd --dry-run=client -o yaml | kube apply -f -
 kube apply --server-side --force-conflicts -n argocd -f "$install/argocd-install.yaml"
-kube wait --for=condition=Established crd/applications.argoproj.io crd/appprojects.argoproj.io --timeout=60s
+# Right after they are created they have no status yet, and then `kubectl wait` ends with an error instead of waiting.
+for try in $(seq 12); do
+  kube wait --for=condition=Established crd/applications.argoproj.io crd/appprojects.argoproj.io --timeout=5s && break
+  [ "$try" -lt 12 ] || exit 1
+  sleep 2
+done
 kube apply -f "$gitops/argocd/settings.yaml"
 # Plain HTTP, but published on 127.0.0.1 only. Traffic never leaves this computer.
 kube patch configmap argocd-cmd-params-cm -n argocd --type merge -p '{"data":{"server.insecure":"true"}}'

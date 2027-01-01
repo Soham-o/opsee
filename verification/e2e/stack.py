@@ -211,9 +211,9 @@ class Stack:
         ]
         kubectl("apply", "-f", "-", stdin="apiVersion: v1\nkind: Namespace\nmetadata: { name: argocd }\n")
         kubectl("apply", "--server-side", "--force-conflicts", "-n", "argocd", "-f", "-", stdin=yaml.safe_dump_all(install))
-        kubectl(
-            "wait", "--for=condition=Established", "crd/applications.argoproj.io", "crd/appprojects.argoproj.io", "--timeout=60s"
-        )
+        # Right after they are created they have no status yet, and then `kubectl wait` ends with an error instead of waiting.
+        names = ("crd/applications.argoproj.io", "crd/appprojects.argoproj.io")
+        wait("Argo CD's types", lambda: kubectl("wait", "--for=condition=Established", *names, "--timeout=5s"), 60)
         for file in (
             "cluster/namespaces.yaml",
             "cluster/admission.yaml",
