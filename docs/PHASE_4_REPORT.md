@@ -15,7 +15,7 @@ A disposable n8n was set up only from Git. Telegram and OP.see's API were replac
 | All tests, with the new import | 16 of 16 |
 | Each of the 9 event types becomes one correct message, and OP.see gets a receipt | Pass |
 | Wrong key, changed body, changed time, older than 5 minutes, not JSON | Refused, no message |
-| Repeated event, also after a restart of n8n | Sent once |
+| Repeated event, also after a restart of n8n | Sent once. Limit: n8n saves what it has sent just after its answer, so a repeat within the same moment is sent twice. OP.see waits at least ten seconds before it repeats |
 | Broken channel | n8n reports an error, OP.see tries again, the message arrives once |
 | Text from outside (`<b>`, `&`) | Shown as text, not as formatting |
 | Reminders | Name only requests older than an hour |
