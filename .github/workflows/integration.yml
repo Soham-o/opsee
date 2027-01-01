@@ -111,7 +111,7 @@ jobs:
           kubectl --context k3d-opsee rollout status deployment/payments -n dev --timeout=180s
           kubectl --context k3d-opsee get pods -n dev -l app.kubernetes.io/name=payments -o jsonpath='{.items[0].status.containerStatuses[0].imageID}' | grep 374b167334d34268b722d3f8cbdbf55b24759136e2e1e99e46fa0b41bdf8abd6
           docker compose exec -T worker python - < verification/e2e/first_answer.py
-          for _ in 1 2 3 4; do # new pods, as in every deployment
+          for _ in $(seq 8); do # new pods, as in every deployment
             kubectl --context k3d-opsee rollout restart deployment/payments -n dev
             kubectl --context k3d-opsee rollout status deployment/payments -n dev --timeout=180s
             docker compose exec -T worker python - < verification/e2e/first_answer.py

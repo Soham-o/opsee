@@ -1,31 +1,22 @@
-"""Runs inside the worker: how soon after "ready" does a new pod answer, and does it stay so?
+"""Runs inside the worker: from when on does a new pod answer every time?
 
-k3s needs a moment to apply the network rules to a new pod. OP.see asks for the first time five seconds after Argo CD says "Healthy",
-and then one refused connection fails the deployment. So the answer must come within five seconds, and then every time.
+In the first moment after "ready", k3s still applies the network rules to the new pod and takes the old one away. OP.see asks for the first
+time five seconds after Argo CD says "Healthy", and then one refused connection fails the deployment. So every answer from then on must come.
 """
 
 import time
 import urllib.request
 
-LIMIT = 5.0
+FROM, UNTIL = 5.0, 35.0
 start = time.monotonic()
-
-
-def answers() -> bool:
+asked, missed = 0, []
+while (now := time.monotonic() - start) < UNTIL:
+    asked += 1
     try:
-        return urllib.request.urlopen("http://k3d-opsee-server-0:30081/readyz", timeout=3).status == 200
-    except OSError:
-        return False
-
-
-while not answers():
-    if time.monotonic() - start > 60:
-        raise SystemExit("no answer within 60 s")
+        urllib.request.urlopen("http://k3d-opsee-server-0:30081/readyz", timeout=3).read()
+    except OSError as error:
+        missed.append((round(now, 1), str(error)[:60]))
     time.sleep(0.1)
-first = time.monotonic() - start
-later = []
-for _ in range(60):
-    time.sleep(0.5)
-    later.append(answers())
-print(f"first answer after {first:.1f} s, then {sum(later)} of {len(later)}")
-raise SystemExit(0 if first < LIMIT and all(later) else 1)
+late = [m for m in missed if m[0] >= FROM]
+print(f"{asked} questions, {len(missed)} without an answer, {len(late)} of them after {FROM:.0f} s: {missed}")
+raise SystemExit(1 if late else 0)
