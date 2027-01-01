@@ -156,6 +156,7 @@ One person built this with an AI assistant. No AI takes part in any decision OP.
 | Try OP.see alone, without a cluster | [First test](docs/runbooks/first-test.md) |
 | Set up everything | [Setup](docs/runbooks/setup.md) |
 | Fix a problem | [When something is wrong](docs/runbooks/operations.md) · [Backup](docs/runbooks/backup.md) |
+| Check the security, or test the installation | [Review brief](docs/SECURITY_REVIEW_BRIEF.md) · [Clean install test](docs/runbooks/clean-install-test.md) |
 | Understand the design | [Architecture](docs/SYSTEM_ARCHITECTURE.md) · [Security](docs/SECURITY_AND_THREAT_MODEL.md) · [Decisions](docs/TECHNOLOGY_DECISIONS.md) |
 
 `make help` lists all commands.
