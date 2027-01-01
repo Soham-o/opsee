@@ -29,7 +29,7 @@
 
 `repos/opsee-workflows/.github/workflows/release-build.yml` · `src/opsee/adapters/evidence.py` (`identity_problems`, `facts_from`, `GhAttestations`) · `src/opsee/domain/policy.py` (`evaluate`) · tests: `tests/test_adapters.py`, `tests/test_policy.py`
 
-- Which certificate field is not checked and should be? Nine are, in `identity_problems`.
+- Which certificate field is not checked and should be? `identity_problems` checks nine things.
 - Can code of a demo service influence the test report, scan result or digest that the trusted workflow signs? Look at what crosses from one job to the next.
 - Can an outsider call the public workflow and get evidence that OP.see accepts?
 - `_fetch` decides by the text of an error whether evidence is *missing* or *could not be checked*. Can that be abused?
@@ -37,7 +37,7 @@
 
 ## 4. Database and audit trail
 
-`src/opsee/migrations/0001_reference_schema.sql` (from `audit_events` to the end, and every `enforce_…` function) · `0002_operations.sql` · `src/opsee/db.py` · tests: `tests/test_release_flow.py`, `tests/test_operations.py`
+`src/opsee/migrations/0001_reference_schema.sql` (from `audit_events` to the end, and every `enforce_…` function) · `0002_operations.sql` · `src/opsee/db.py` · tests: `tests/test_access.py`, `tests/test_operations.py`
 
 - With only the role `opsee_app`, can you change or remove an audit event, or put one between two others, so that `audit_verify()` stays empty?
 - Can you reach `approved` or `succeeded` with plain SQL as `opsee_app`, around the triggers?
