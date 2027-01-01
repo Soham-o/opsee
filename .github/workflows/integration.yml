@@ -28,7 +28,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p reports/logs # before the tests, which run as root
-          sudo -E env "PATH=$PATH" python -m pytest verification/e2e -v -s -p no:cacheprovider --junitxml=reports/cluster.xml 2>&1 | tee verification/e2e/results/ci.txt
+          sudo -E env "PATH=$PATH" python -m pytest verification/e2e -v -s --maxfail=3 --tb=short -p no:cacheprovider --junitxml=reports/cluster.xml 2>&1 | tee verification/e2e/results/ci.txt
       - name: Collect logs
         if: always()
         run: |
@@ -37,6 +37,12 @@ jobs:
             sudo -E "$TOOLS/kubectl" $what >> reports/logs/cluster.txt 2>&1 || true
           done
           sudo chown -R "$USER" reports verification/e2e/results
+      - name: Why it failed, in short
+        if: failure()
+        run: |
+          sudo -E "$TOOLS/kubectl" get nodes,pods,applications.argoproj.io -A -o wide || true
+          sudo -E "$TOOLS/kubectl" get events -A --field-selector=type=Warning --sort-by=.lastTimestamp | tail -30 || true
+          tail -n 40 reports/logs/{worker,argocd-controller,argocd-repo,github}.log | cut -c1-400
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: cluster, path: "reports\nverification/e2e/results", retention-days: 14 }
