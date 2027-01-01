@@ -14,9 +14,10 @@ get prometheus.tar.gz https://github.com/prometheus/prometheus/releases/download
 get jaeger.tar.gz https://github.com/jaegertracing/jaeger/releases/download/v2.22.0/jaeger-2.22.0-linux-amd64.tar.gz
 get helm.tar.gz https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz # the version inside Argo CD v3.6.6
 get argocd-install.yaml https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/manifests/install.yaml
+get git-verify-wrapper.sh https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/hack/git-verify-wrapper.sh # part of Argo CD's own image
 sha256sum -c "$here/tools.sha256"
 
-install -m 755 k3s argocd "$rig/bin/"
+install -m 755 k3s argocd git-verify-wrapper.sh "$rig/bin/"
 ln -sf k3s "$rig/bin/kubectl"
 tar xzf prometheus.tar.gz -C "$rig/bin" --strip-components=1 --wildcards '*/prometheus'
 tar xzf jaeger.tar.gz -C "$rig/bin" --strip-components=1 --wildcards '*/jaeger'

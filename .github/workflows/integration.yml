@@ -45,8 +45,6 @@ jobs:
           for part in argocd-repo argocd-controller github worker; do # the first errors name the cause, later ones only repeat it
             echo "== $part"; grep -iE '"level": ?"(error|warn[a-z]*|fatal)"|denied|Traceback' "reports/logs/$part.log" | head -8 | cut -c1-900 || true
           done
-          ls -ld /tmp /tmp/_argocd-repo /tmp/e2e /tmp/rig/bin/* "$HOME/.cache" "$HOME/.config" || true
-          sudo dmesg | grep -iE 'apparmor="DENIED"|protected' | tail -5 || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: cluster, path: "reports\nverification/e2e/results", retention-days: 14 }
